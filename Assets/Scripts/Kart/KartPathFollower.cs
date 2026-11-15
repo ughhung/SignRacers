@@ -49,6 +49,18 @@ namespace SignRacers.Kart
         [Tooltip("How far from the centre line the kart may go. The road is 16 wide, so 7 leaves a little room at each edge.")]
         [SerializeField] private float maxLaneOffset = 7f;
 
+        [Header("Bumps")]
+        [Tooltip("Two karts count as touching when they are closer than this along the road...")]
+        [SerializeField] private float bumpLength = 4f;
+        [Tooltip("...and closer than this across the road.")]
+        [SerializeField] private float bumpWidth = 2.2f;
+        [Tooltip("How fast touching karts are pushed apart sideways, in world units per second.")]
+        [SerializeField] private float bumpPushSpeed = 6f;
+        [Tooltip("The kart behind (the one that ran into the other) gets this speed multiplier...")]
+        [SerializeField] private float bumpSlowMultiplier = 0.6f;
+        [Tooltip("...for this many seconds after each touch.")]
+        [SerializeField] private float bumpSlowSeconds = 0.4f;
+
         [Header("Visuals")]
         [Tooltip("How far the kart leans into a steer, in degrees.")]
         [SerializeField] private float maxLeanDegrees = 15f;
@@ -97,10 +109,13 @@ namespace SignRacers.Kart
 
         // The player's steering this frame, read on the owner only (0 for everyone else and for bots).
         private float steerInput;
+        private float botSteer;         // a bot's steering, set by its BotDriver
+        private float bumpSlowUntil;    // simulation time until which this kart is slowed by a bump (owner only, not networked)
 
         // Lane bookkeeping and lean: the lane the kart was placed in (so a new race can put it back),
         // the lane as drawn (smoothed between network ticks), and the lean angle in degrees.
         private float spawnLane;
+        private float spawnDistance; // where on the track it started (negative = behind the start line), so a new race can put it back
         private float visualLane;
         private bool laneVisualInitialized;
         private float leanDegrees;
@@ -112,6 +127,9 @@ namespace SignRacers.Kart
 
         /// <summary>Multiplies this kart's speed. 1 normally. A bot's driver changes it to catch up or ease off. Only used by the owner.</summary>
         public float SpeedScale { get; set; } = 1f;
+
+        /// <summary>A bot's steering, -1 (left) to 1 (right). Set every frame by its BotDriver.</summary>
+        public void SetBotSteer(float value) => botSteer = Mathf.Clamp(value, -1f, 1f);
 
         /// <summary>A bot takes a boost, as if it had signed a word correctly.</summary>
         public void BotBoost()
@@ -149,7 +167,7 @@ namespace SignRacers.Kart
 
         /// <summary>Whole laps completed so far.</summary>
         public int LapsCompleted =>
-            Live && track != null && track.IsValid ? Mathf.FloorToInt(Distance / track.TotalLength) : 0;
+            Live && track != null && track.IsValid ? Mathf.Max(0, Mathf.FloorToInt(Distance / track.TotalLength)) : 0; // a kart on the grid is behind the line (negative distance): still lap 1
 
         /// <summary>The lap to show on the HUD (1-based, capped at the race length).</summary>
         public int CurrentLap
@@ -167,6 +185,18 @@ namespace SignRacers.Kart
         {
             spawnLane = offset;
             LaneOffset = offset;
+        }
+
+        /// <summary>
+        /// Set before spawning: this kart's place on the start grid. startDistance is 0 on the start line and
+        /// negative behind it (for example -6 is six units back). A new race puts the kart back here.
+        /// </summary>
+        public void SetGridSlot(float offset, float startDistance)
+        {
+            spawnLane = offset;
+            LaneOffset = offset;
+            spawnDistance = startDistance;
+            Distance = startDistance;
         }
         public bool IsBoosted => Live && IsActive(BoostTimer);
         public bool IsSuperBoosted => Live && IsActive(SuperBoostTimer);
@@ -216,8 +246,8 @@ namespace SignRacers.Kart
 
         private void Update()
         {
-            // Only the player's own kart steers. Bots and other players' karts stay where they are.
-            steerInput = Live && HasStateAuthority && !isBot ? SteeringInput.Read() : 0f;
+            // Only karts this device owns steer: the player's from the screen, a bot's from its BotDriver.
+            steerInput = !Live || !HasStateAuthority ? 0f : isBot ? botSteer : SteeringInput.Read();
         }
 
         // ---- Sign events (state authority only) ----
@@ -299,11 +329,25 @@ namespace SignRacers.Kart
             SlowedTimer = TickTimer.CreateFromSeconds(Runner, slowedDuration);
         }
 
+        /// <summary>
+        /// Sent by the RaceManager before a race: this kart's grid slot for the coming race (see SetGridSlot).
+        /// The kart is moved there straight away.
+        /// </summary>
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        public void RPC_SetGridSlot(float lane, float startDistance)
+        {
+            spawnLane = lane;
+            spawnDistance = startDistance;
+            LaneOffset = lane;
+            Distance = startDistance;
+        }
+
         /// <summary>Sent by the RaceManager on "race again": back to the start line, clean slate.</summary>
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         public void RPC_ResetForNewRace()
         {
-            Distance = 0f;
+            Distance = spawnDistance; // back to its grid slot, not the start line itself
+            bumpSlowUntil = 0f;
             Finished = false;
             FinishTime = 0f;
             BoostTimer = default;
@@ -328,7 +372,10 @@ namespace SignRacers.Kart
             if (steerInput != 0f)
                 LaneOffset = Mathf.Clamp(LaneOffset + steerInput * steerSpeed * Runner.DeltaTime, -maxLaneOffset, maxLaneOffset);
 
+            ResolveBumps();
+
             float speed = baseSpeed * SpeedScale;
+            if (Runner.SimulationTime < bumpSlowUntil) speed *= bumpSlowMultiplier;
             if (!BoostTimer.ExpiredOrNotRunning(Runner)) speed *= boostMultiplier;
             if (!SuperBoostTimer.ExpiredOrNotRunning(Runner)) speed *= superBoostMultiplier;
             if (!PenaltyTimer.ExpiredOrNotRunning(Runner)) speed *= penaltyMultiplier;
@@ -347,6 +394,34 @@ namespace SignRacers.Kart
                     Finished = true;
                     FinishTime = race.RaceTime;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Karts that overlap push each other apart sideways, and the one behind is slowed for a moment.
+        /// Each device only moves the karts it owns, so both karts move away from each other (the owner of each does its own half).
+        /// </summary>
+        private void ResolveBumps()
+        {
+            float lap = track != null && track.IsValid ? track.TotalLength : 0f;
+            foreach (var other in All)
+            {
+                if (other == this || other.Object == null || !other.Object.IsValid || other.Finished) continue;
+
+                // Distance to the other kart along the road, wrapped so a kart a whole lap apart doesn't count as next to us.
+                float gap = other.Distance - Distance; // positive = the other kart is ahead
+                if (lap > 0f) gap = Mathf.Repeat(gap + lap * 0.5f, lap) - lap * 0.5f;
+                if (Mathf.Abs(gap) > bumpLength) continue;
+
+                float side = LaneOffset - other.LaneOffset; // positive = we are to the right of it
+                if (Mathf.Abs(side) > bumpWidth) continue;
+
+                // Touching: move away from the other kart. If we're exactly on top of each other, the kart with the higher id goes right.
+                float away = side != 0f ? Mathf.Sign(side) : (Object.Id.Raw > other.Object.Id.Raw ? 1f : -1f);
+                LaneOffset = Mathf.Clamp(LaneOffset + away * bumpPushSpeed * Runner.DeltaTime, -maxLaneOffset, maxLaneOffset);
+
+                // The kart behind ran into the one in front, so it loses a little speed.
+                if (gap > 0f) bumpSlowUntil = Runner.SimulationTime + bumpSlowSeconds;
             }
         }
 

@@ -22,9 +22,7 @@ namespace SignRacers.Core
     /// </summary>
     public class GameBootstrap : SimulationBehaviour, IPlayerJoined
     {
-        // Side-by-side lanes so karts don't drive through each other.
-        private static readonly float[] PlayerLanes = { 0f, 3f, -3f, 6f };
-        private static readonly float[] BotLanes = { 3f, -3f, 6f };
+        private const int GridSlots = 4;
 
         [SerializeField] private NetworkPrefabRef kartPrefab;
         [Tooltip("A prefab with NetworkObject + RaceManager. Spawned once per race.")]
@@ -42,6 +40,24 @@ namespace SignRacers.Core
         [SerializeField, Range(0, 3)] private int botCount = 3;
         [Tooltip("Each bot's speed is a random number between these two. Around 1 is even with a player who never signs; lower is easier.")]
         [SerializeField] private Vector2 botSkillRange = new Vector2(0.92f, 1.05f);
+
+        [Header("Start grid")]
+        [Tooltip("Two columns, left and right of the centre line. This is how far each is from the centre.")]
+        [SerializeField] private float gridColumnOffset = 3f;
+        [Tooltip("Distance between one row of karts and the next, along the road.")]
+        [SerializeField] private float gridRowSpacing = 6f;
+        [Tooltip("The right-hand column starts this far behind the left one, so the grid is staggered.")]
+        [SerializeField] private float gridStagger = 3f;
+        [Tooltip("The second row of karts is moved sideways toward the centre line by this much, so a kart behind you isn't directly behind. 0 = same lanes as the front row. Negative moves the second row outward.")]
+        [SerializeField] private float gridRowShift = 0f;
+        [Tooltip("How far behind the start line the front kart sits, so nobody starts on top of it.")]
+        [SerializeField] private float gridSetback = 2f;
+        [Tooltip("Solo only: which grid slot you start in (0 = pole position, 3 = last). The bots take the others.")]
+        [SerializeField, Range(0, 3)] private int soloPlayerSlot = 2;
+        [Tooltip("On: before every race the starting slots are shuffled, so everyone gets a random place on the grid. Off: online players start in join order and solo uses Solo Player Slot.")]
+        [SerializeField] private bool randomizeGrid = true;
+
+        public bool RandomizeGrid => randomizeGrid;
 
         /// <summary>True from the moment the player leaves a race until the menu loads (the loading cover says "Leaving").</summary>
         public static bool IsLeaving { get; private set; }
@@ -173,6 +189,17 @@ namespace SignRacers.Core
             Debug.Log("[Bootstrap] Spawned the race manager.");
         }
 
+        /// <summary>Lane and starting distance for a grid slot. Slot 0 is pole position (front left), 1 is just behind on the right, 2 is the next row on the left, and so on.</summary>
+        public void GridPosition(int slot, out float lane, out float distance)
+        {
+            slot = ((slot % GridSlots) + GridSlots) % GridSlots;
+            int row = slot / 2;
+            bool right = slot % 2 == 1;
+            lane = right ? gridColumnOffset : -gridColumnOffset;
+            if (row % 2 == 1) lane += right ? -gridRowShift : gridRowShift; // odd rows slide toward the centre
+            distance = -(gridSetback + row * gridRowSpacing + (right ? gridStagger : 0f));
+        }
+
         public void PlayerJoined(PlayerRef player)
         {
             Debug.Log($"[Bootstrap] Player joined: {player}");
@@ -186,26 +213,29 @@ namespace SignRacers.Core
 
             if (!shouldSpawn) return;
 
-            // PlayerIds start at 1, so player 1 gets lane 0, player 2 lane 3, and so on.
-            int index = ((player.PlayerId - 1) % PlayerLanes.Length + PlayerLanes.Length) % PlayerLanes.Length;
-            float lane = PlayerLanes[index];
+            // Online: PlayerIds start at 1, so player 1 gets grid slot 0, player 2 slot 1, and so on.
+            // Solo: you start in the slot chosen in the Inspector, and the bots fill the rest.
+            int slot = Runner.GameMode == GameMode.Single ? soloPlayerSlot : player.PlayerId - 1;
+            GridPosition(slot, out float lane, out float startDistance);
 
             Runner.Spawn(kartPrefab, Vector3.zero, Quaternion.identity, player,
-                (r, obj) => obj.GetComponent<KartPathFollower>().SetLaneOffset(lane));
-            Debug.Log($"[Bootstrap] Spawned kart for {player} in lane {lane}.");
+                (r, obj) => obj.GetComponent<KartPathFollower>().SetGridSlot(lane, startDistance));
+            Debug.Log($"[Bootstrap] Spawned kart for {player} in grid slot {slot} (lane {lane}, {startDistance} from the line).");
 
             if (Runner.GameMode == GameMode.Single && botKartPrefab.IsValid)
             {
-                int count = Mathf.Min(botCount, BotLanes.Length);
+                int count = Mathf.Min(botCount, GridSlots - 1);
+                int botSlot = 0;
                 for (int i = 0; i < count; i++)
                 {
-                    float botLane = BotLanes[i];
+                    if (botSlot == soloPlayerSlot) botSlot++; // skip the slot the player is in
+                    GridPosition(botSlot++, out float botLane, out float botStart);
                     string botName = "Bot " + (i + 1);
                     float botSkill = Random.Range(botSkillRange.x, botSkillRange.y);
                     Runner.Spawn(botKartPrefab, Vector3.zero, Quaternion.identity, null,
                         (r, obj) =>
                         {
-                            obj.GetComponent<KartPathFollower>().SetLaneOffset(botLane);
+                            obj.GetComponent<KartPathFollower>().SetGridSlot(botLane, botStart);
                             var driver = obj.gameObject.AddComponent<BotDriver>();
                             driver.Setup(botSkill, botName);
                         });

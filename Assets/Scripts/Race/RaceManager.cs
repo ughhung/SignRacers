@@ -204,6 +204,7 @@ namespace SignRacers.Race
             }
             else
             {
+                ShuffleGrid();
                 StateValue = (int)RaceState.Waiting;
             }
         }
@@ -276,6 +277,7 @@ namespace SignRacers.Race
             if (count == 0) // nothing to practise
             {
                 cameraWait = 0f;
+                ShuffleGrid();
                 StateValue = (int)RaceState.Waiting;
                 return;
             }
@@ -341,6 +343,7 @@ namespace SignRacers.Race
                     if (PhaseTimer.Expired(Runner) || PlayerVote.All.Count == 0 || AllVoters(v => v.IsReady))
                     {
                         cameraWait = 0f;
+                        ShuffleGrid();
                         StateValue = (int)RaceState.Waiting;
                     }
                     break;
@@ -383,11 +386,41 @@ namespace SignRacers.Race
             return karts.Count > 0 && karts.All(k => k.IsFinished);
         }
 
+        /// <summary>
+        /// Gives every kart a random slot on the start grid (when GameBootstrap's Randomize Grid is on). Host / owner only.
+        /// Each kart's owner is told its new slot and moves there.
+        /// </summary>
+        private void ShuffleGrid()
+        {
+            if (!HasStateAuthority) return;
+            var bootstrap = FindFirstObjectByType<GameBootstrap>();
+            if (bootstrap == null || !bootstrap.RandomizeGrid) return;
+
+            var karts = new List<KartPathFollower>(KartPathFollower.All);
+            const int slotCount = 4;
+
+            // Shuffle the slot numbers (Fisher-Yates), then deal them out to the karts.
+            var slots = new List<int>();
+            for (int i = 0; i < slotCount; i++) slots.Add(i);
+            for (int i = slots.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                (slots[i], slots[j]) = (slots[j], slots[i]);
+            }
+
+            for (int i = 0; i < karts.Count; i++)
+            {
+                bootstrap.GridPosition(slots[i % slotCount], out float lane, out float distance);
+                karts[i].RPC_SetGridSlot(lane, distance);
+            }
+        }
+
         /// <summary>Reset everyone and go back to Waiting (which starts a new countdown).</summary>
         public void Restart()
         {
             if (!HasStateAuthority) return;
             foreach (var kart in KartPathFollower.All) kart.RPC_ResetForNewRace();
+            ShuffleGrid();
             RaceTime = 0f;
             cameraWait = 0f;
             requiredKarts = KartsPresent;
