@@ -13,24 +13,20 @@ namespace SignRacers.Track
     public class StartFinishLine : MonoBehaviour
     {
         private const string MeshName = "StartFinishLine";
-        private const string MaterialName = "StartFinishLine";
 
         [SerializeField] private TrackPath track;
 
         [Header("Placement")]
         [Tooltip("Distance along the track. 0 is the start and finish line.")]
         [SerializeField] private float distance = 0f;
-        [Tooltip("Across the road. Match the road's width.")]
-        [SerializeField] private float width = 16f;
+        private float width => track != null ? track.RoadWidth : 16f;   // set on the track line (Road Width)
         [Tooltip("Along the road: how thick the strip is.")]
         [SerializeField] private float depth = 2f;
         [Tooltip("Lift above the track curve. Keep it above the road's own lift so they don't flicker.")]
         [SerializeField] private float heightAboveTrack = 0.15f;
 
         [Header("Look")]
-        [SerializeField] private int tilesAcross = 8;
-        [SerializeField] private int tilesAlong = 2;
-        [Tooltip("Leave empty for a black and white checkered strip.")]
+        [Tooltip("Drag your own material here (a checkered one, for example).")]
         [SerializeField] private Material customMaterial;
 
         [Header("Editor")]
@@ -60,8 +56,6 @@ namespace SignRacers.Track
                 hash = hash * 31 + width.GetHashCode();
                 hash = hash * 31 + depth.GetHashCode();
                 hash = hash * 31 + heightAboveTrack.GetHashCode();
-                hash = hash * 31 + tilesAcross;
-                hash = hash * 31 + tilesAlong;
                 hash = hash * 31 + (flipFaces ? 1 : 0);
                 hash = hash * 31 + (customMaterial != null ? customMaterial.GetInstanceID() : 0);
                 return hash;
@@ -139,42 +133,7 @@ namespace SignRacers.Track
                 return;
             }
 
-            // Reuse the material saved in the scene if there is one. Only look the shader up when
-            // creating it, so a built game never needs to find it by name.
-            Material material = meshRenderer.sharedMaterial;
-            if (material == null || material.name != MaterialName)
-            {
-                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-                if (shader == null) shader = Shader.Find("Standard");
-                if (shader == null) return;
-
-                material = new Material(shader) { name = MaterialName };
-                meshRenderer.sharedMaterial = material;
-            }
-
-            material.color = Color.white;
-            material.SetFloat("_Smoothness", 0f);
-            material.mainTexture = BuildCheckerTexture();
-        }
-
-        // One pixel per tile, drawn with point filtering, so each tile is a crisp square.
-        private Texture2D BuildCheckerTexture()
-        {
-            int w = Mathf.Max(1, tilesAcross);
-            int h = Mathf.Max(1, tilesAlong);
-            var texture = new Texture2D(w, h, TextureFormat.RGBA32, false)
-            {
-                name = "Checker",
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Clamp,
-            };
-
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                    texture.SetPixel(x, y, (x + y) % 2 == 0 ? Color.white : new Color(0.08f, 0.08f, 0.08f));
-
-            texture.Apply();
-            return texture;
+            // Custom Material empty: nothing is made. Whatever material is on the strip stays.
         }
     }
 }

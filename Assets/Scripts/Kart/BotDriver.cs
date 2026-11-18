@@ -26,8 +26,6 @@ namespace SignRacers.Kart
         [SerializeField] private float laneRange = 5f;
         [Tooltip("How long a bot stays on one line before choosing another.")]
         [SerializeField] private Vector2 secondsBetweenLaneChanges = new Vector2(2.5f, 6f);
-        [Tooltip("1 steers as hard as a player at full lock. Lower is lazier, and looks less twitchy.")]
-        [SerializeField, Range(0.1f, 1f)] private float steerStrength = 0.6f;
         [Tooltip("When choosing a lane, the bot avoids lanes this close to a kart just ahead of it.")]
         [SerializeField] private float avoidWidth = 2.6f;
         [Tooltip("A kart this far ahead (along the road) counts as being in the way.")]
@@ -60,7 +58,6 @@ namespace SignRacers.Kart
                 // Not racing (waiting, countdown, results): reset, so each race schedules fresh.
                 nextBoostAt = nextItemAt = nextLaneChangeAt = -1f;
                 kart.SpeedScale = skill;
-                kart.SetBotSteer(0f);
                 return;
             }
 
@@ -108,9 +105,8 @@ namespace SignRacers.Kart
                 nextLaneChangeAt = now + Random.Range(secondsBetweenLaneChanges.x, secondsBetweenLaneChanges.y);
             }
 
-            float error = targetLane - kart.LaneOffset;
-            float steer = Mathf.Abs(error) < 0.25f ? 0f : Mathf.Clamp(error / 1.5f, -1f, 1f) * steerStrength;
-            kart.SetBotSteer(steer);
+            // A bot just says which line it wants. Its steering assist does the driving.
+            kart.SetBotLine(targetLane);
         }
 
         /// <summary>A few random lanes are tried; the first one that isn't right behind another kart wins. If they are all blocked, the last one tried is used.</summary>

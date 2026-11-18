@@ -29,7 +29,7 @@ namespace SignRacers.Items
         [Tooltip("Gives each box a different starting point so a row of boxes doesn't bob in sync.")]
         [SerializeField] private bool randomizeBobStart = true;
 
-        private static readonly ItemType[] Pool = { ItemType.SuperBoost, ItemType.SlowOthers };
+        private static readonly ItemType[] Pool = { ItemType.SuperBoost, ItemType.SlowOthers, ItemType.Shield, ItemType.Shot, ItemType.Magnet };
 
         private bool available = true;
         private float respawnAt;

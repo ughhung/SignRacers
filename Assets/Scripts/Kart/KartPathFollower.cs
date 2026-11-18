@@ -11,7 +11,7 @@ namespace SignRacers.Kart
     /// <summary>
     /// The networked kart. Its entire shared state is:
     ///   Distance                           - how far along the track it is
-    ///   LaneOffset                         - how far across the road it is (set by steering)
+    ///   LaneOffset                         - how far across the road it is
     ///   Boost / SuperBoost / Penalty / Slowed timers
     ///   Slots + ItemCount                  - a 2-slot item inventory (slot 0 = oldest)
     /// Position/rotation are derived from those every frame in Render(), so there is no
@@ -19,21 +19,25 @@ namespace SignRacers.Kart
     /// Only the state authority (the owner in Shared mode, the local player in Single mode)
     /// listens to the SignEventSource and writes this state. To affect ANOTHER kart, we
     /// send an RPC asking that kart's owner to apply the effect to itself.
-    /// Steering: while the owner holds a finger on the screen (see SteeringInput), the kart
-    /// slides across the road. Only the owner reads the screen, and only the owner writes LaneOffset.
+    /// The kart this device owns is driven by the physics kart (SphereKartController); Distance and LaneOffset
+    /// are copied from where it is on the road. Every other copy is drawn from those two numbers.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public class KartPathFollower : NetworkBehaviour
     {
         public const int MaxItems = 2;
+        private const float FullLeanLaneSpeed = 6f;   // sideways speed (units per second) that gives the full lean
 
         /// <summary>Every kart currently spawned on this device.</summary>
         public static readonly List<KartPathFollower> All = new List<KartPathFollower>();
 
-        [Header("Speeds")]
-        [SerializeField] private float baseSpeed = 8f;
-        [SerializeField] private float boostMultiplier = 2.5f;
-        [SerializeField] private float superBoostMultiplier = 4.5f;
+        [Header("Speed effects")]
+        [Tooltip("Speed multiplier while boosted, on top of the physics kart's Max Speed.")]
+        [FormerlySerializedAs("physicsBoostMultiplier")]
+        [SerializeField] private float boostSpeedFactor = 1.4f;
+        [Tooltip("Speed multiplier while super boosted.")]
+        [FormerlySerializedAs("physicsSuperBoostMultiplier")]
+        [SerializeField] private float superBoostSpeedFactor = 1.8f;
         [SerializeField] private float penaltyMultiplier = 0.4f;
         [SerializeField] private float slowedMultiplier = 0.5f;
 
@@ -43,32 +47,23 @@ namespace SignRacers.Kart
         [SerializeField] private float penaltyDuration = 1.5f;
         [SerializeField] private float slowedDuration = 3f;
 
-        [Header("Steering")]
-        [Tooltip("How fast the kart crosses the road at full steer, in world units per second.")]
-        [SerializeField] private float steerSpeed = 6f;
-        [Tooltip("How far from the centre line the kart may go. The road is 16 wide, so 7 leaves a little room at each edge.")]
-        [SerializeField] private float maxLaneOffset = 7f;
+        [Header("Shield")]
+        [Tooltip("How long a Shield lasts if nothing hits you first.")]
+        [SerializeField] private float shieldDuration = 8f;
 
-        [Header("Bumps")]
-        [Tooltip("Two karts count as touching when they are closer than this along the road...")]
-        [SerializeField] private float bumpLength = 4f;
-        [Tooltip("...and closer than this across the road.")]
-        [SerializeField] private float bumpWidth = 2.2f;
-        [Tooltip("How fast touching karts are pushed apart sideways, in world units per second.")]
-        [SerializeField] private float bumpPushSpeed = 6f;
-        [Tooltip("The kart behind (the one that ran into the other) gets this speed multiplier...")]
-        [SerializeField] private float bumpSlowMultiplier = 0.6f;
-        [Tooltip("...for this many seconds after each touch.")]
-        [SerializeField] private float bumpSlowSeconds = 0.4f;
+        [Header("Shot and Magnet")]
+        [Tooltip("The Shot only hits a kart this far ahead (metres along the track). 0 = any distance.")]
+        [SerializeField] private float shotRange = 120f;
+        [Tooltip("How long the Magnet boost lasts.")]
+        [SerializeField] private float magnetDuration = 4f;
+        [Tooltip("Speed multiplier while the Magnet boost is on.")]
+        [SerializeField] private float magnetSpeedFactor = 2.2f;
 
-        [Header("Visuals")]
+        [Header("Visuals (other players' karts)")]
         [Tooltip("How far the kart leans into a steer, in degrees.")]
         [SerializeField] private float maxLeanDegrees = 15f;
         [Tooltip("How quickly the lean follows the steer. Higher is snappier.")]
         [SerializeField] private float leanSmoothing = 8f;
-
-        [Header("Layout")]
-        [SerializeField] private float heightOffset = 0.5f;
 
         [Header("Setup")]
         [Tooltip("Bots are AI karts. They collect items and use a BotSignSource, but the camera and HUD ignore them.")]
@@ -84,8 +79,10 @@ namespace SignRacers.Kart
         [Networked] private TickTimer SuperBoostTimer { get; set; }
         [Networked] private TickTimer PenaltyTimer { get; set; }
         [Networked] private TickTimer SlowedTimer { get; set; }
+        [Networked] private TickTimer ShieldTimer { get; set; }
         [Networked] public int ItemCount { get; set; }
         [Networked, Capacity(2)] private NetworkArray<int> Slots => default;
+        [Networked] private TickTimer MagnetTimer { get; set; }
 
         private TrackPath trackCache;
         /// <summary>The loaded track. Looked up again whenever the track scene has been swapped.</summary>
@@ -107,11 +104,6 @@ namespace SignRacers.Kart
         private float lastSeenTime;
         private SignEventSource source;
 
-        // The player's steering this frame, read on the owner only (0 for everyone else and for bots).
-        private float steerInput;
-        private float botSteer;         // a bot's steering, set by its BotDriver
-        private float bumpSlowUntil;    // simulation time until which this kart is slowed by a bump (owner only, not networked)
-
         // Lane bookkeeping and lean: the lane the kart was placed in (so a new race can put it back),
         // the lane as drawn (smoothed between network ticks), and the lean angle in degrees.
         private float spawnLane;
@@ -119,6 +111,19 @@ namespace SignRacers.Kart
         private float visualLane;
         private bool laneVisualInitialized;
         private float leanDegrees;
+
+        // Physics kart (only used when physicsActive)
+        private bool physicsActive;
+        private SphereKartController kartBody;
+        private KartTrackProgress kartProgress;
+        private WrongWayGuard kartGuard;
+        private SteeringAssist kartAssist;
+
+        // Other players' karts: a hidden solid ball that follows where the kart is drawn, so the kart this
+        // device drives can really bump into it. It only exists on this device and is never networked.
+        private Rigidbody proxyBody;
+        private Vector3 proxyTarget;
+        private bool proxyHasTarget;
 
         public bool IsBot => isBot;
 
@@ -128,8 +133,11 @@ namespace SignRacers.Kart
         /// <summary>Multiplies this kart's speed. 1 normally. A bot's driver changes it to catch up or ease off. Only used by the owner.</summary>
         public float SpeedScale { get; set; } = 1f;
 
-        /// <summary>A bot's steering, -1 (left) to 1 (right). Set every frame by its BotDriver.</summary>
-        public void SetBotSteer(float value) => botSteer = Mathf.Clamp(value, -1f, 1f);
+        /// <summary>A physics bot's chosen line, measured from the middle of the road (positive = right). Set by its BotDriver.</summary>
+        public void SetBotLine(float lane)
+        {
+            if (kartAssist != null) kartAssist.BotLine = lane;
+        }
 
         /// <summary>A bot takes a boost, as if it had signed a word correctly.</summary>
         public void BotBoost()
@@ -203,11 +211,41 @@ namespace SignRacers.Kart
         public bool IsPenalized => Live && IsActive(PenaltyTimer);
         public bool IsSlowed => Live && IsActive(SlowedTimer);
 
+        // Seconds left and total seconds of each effect, for the effect chips (0 left when off). Live first: a networked timer can't be read before Spawned().
+        public float BoostLeft => Live ? Left(BoostTimer) : 0f;
+        public float SuperBoostLeft => Live ? Left(SuperBoostTimer) : 0f;
+        public float PenaltyLeft => Live ? Left(PenaltyTimer) : 0f;
+        public float SlowedLeft => Live ? Left(SlowedTimer) : 0f;
+        public float ShieldLeft => Live ? Left(ShieldTimer) : 0f;
+        public float BoostTotal => boostDuration;
+        public float SuperBoostTotal => superBoostDuration;
+        public float PenaltyTotal => penaltyDuration;
+        public float SlowedTotal => slowedDuration;
+        public float ShieldTotal => shieldDuration;
+        public float MagnetLeft => Live ? Left(MagnetTimer) : 0f;
+        public float MagnetTotal => magnetDuration;
+        public bool IsShielded => Live && IsActive(ShieldTimer);
+
+        // Slow Others, seen from the kart that used it (local only, nothing is networked): counts down as long as the slow lasts on the others.
+        private float slowOthersUntil;
+        public float SlowOthersLeft => Mathf.Max(0f, slowOthersUntil - Time.time);
+        public float SlowOthersTotal => slowedDuration;
+
+        // The Shot, seen from the kart that fired it (local only, nothing is networked): shows a short SHOT HIT / BLOCKED / FIZZLED pill.
+        public enum ShotOutcome { Hit, Blocked, Fizzled }
+        private const float ShotMessageSeconds = 1.5f;
+        private float shotMessageUntil;
+        public ShotOutcome LastShot { get; private set; }
+        public float ShotMessageLeft => Mathf.Max(0f, shotMessageUntil - Time.time);
+        public float ShotMessageTotal => ShotMessageSeconds;
+
         public ItemType GetItem(int slot) =>
             Live && slot >= 0 && slot < ItemCount ? (ItemType)Slots[slot] : ItemType.None;
 
         private bool IsActive(TickTimer timer) =>
             Object != null && Object.IsValid && Runner != null && !timer.ExpiredOrNotRunning(Runner);
+
+        private float Left(TickTimer timer) => IsActive(timer) ? timer.RemainingTime(Runner) ?? 0f : 0f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => All.Clear();
@@ -215,6 +253,7 @@ namespace SignRacers.Kart
         public override void Spawned()
         {
             All.Add(this);
+            SetUpPhysics();
 
 
             if (HasStateAuthority)
@@ -234,20 +273,13 @@ namespace SignRacers.Kart
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
             All.Remove(this);
+            DestroyProxy();
 
             if (source == null) return;
             source.OnBoostTriggered -= HandleBoost;
             source.OnPenaltyTriggered -= HandlePenalty;
             source.OnItemUseTriggered -= HandleItemUse;
             source = null;
-        }
-
-        // ---- Steering input (owner only, read every frame) ----
-
-        private void Update()
-        {
-            // Only karts this device owns steer: the player's from the screen, a bot's from its BotDriver.
-            steerInput = !Live || !HasStateAuthority ? 0f : isBot ? botSteer : SteeringInput.Read();
         }
 
         // ---- Sign events (state authority only) ----
@@ -298,13 +330,65 @@ namespace SignRacers.Kart
                     break;
 
                 case ItemType.SlowOthers:
+                    slowOthersUntil = Time.time + slowedDuration;
                     foreach (var other in All)
                     {
                         if (other == this) continue;
                         other.RPC_ApplySlow(); // ask the other kart's owner to slow itself
                     }
                     break;
+
+                case ItemType.Shield:
+                    ShieldTimer = TickTimer.CreateFromSeconds(Runner, shieldDuration);
+                    break;
+
+                case ItemType.Magnet:
+                    MagnetTimer = TickTimer.CreateFromSeconds(Runner, magnetDuration);
+                    break;
+
+                case ItemType.Shot:
+                    FireShot();
+                    break;
             }
+        }
+
+        /// <summary>Spins out the nearest kart ahead of this one. With nobody ahead (in range) the shot fizzles and the item is gone.</summary>
+        private void FireShot()
+        {
+            KartPathFollower target = null;
+            float best = float.MaxValue;
+            foreach (var other in All)
+            {
+                if (other == this || other.IsFinished) continue;
+                float gap = other.Distance - Distance;
+                if (gap <= 0f || (shotRange > 0f && gap > shotRange) || gap >= best) continue;
+                best = gap;
+                target = other;
+            }
+
+            if (target == null)
+            {
+                Debug.Log("[Kart] The shot fizzled: nobody ahead in range.");
+                ShowShot(ShotOutcome.Fizzled);
+                return;
+            }
+
+            ShowShot(target.IsShielded ? ShotOutcome.Blocked : ShotOutcome.Hit); // the shield state is networked, so this is what the target shows now
+            target.RPC_ApplySpin(); // ask the target's owner to spin it out
+        }
+
+        private void ShowShot(ShotOutcome outcome)
+        {
+            LastShot = outcome;
+            shotMessageUntil = Time.time + ShotMessageSeconds;
+        }
+
+        /// <summary>A Shield soaks up one hit, then pops. True if this hit was blocked.</summary>
+        private bool BlockedByShield()
+        {
+            if (!IsActive(ShieldTimer)) return false;
+            ShieldTimer = default;
+            return true;
         }
 
         /// <summary>Called by a mystery box. Returns false if the inventory is full.</summary>
@@ -323,9 +407,32 @@ namespace SignRacers.Kart
             SuperBoostTimer = TickTimer.CreateFromSeconds(Runner, superBoostDuration);
         }
 
+        /// <summary>Testing cheat (see DebugCheats): use an item right now, with no pickup, slot or signing needed.</summary>
+        public void DebugApplyItem(ItemType item)
+        {
+            if (Live && HasStateAuthority) ApplyItem(item);
+        }
+
+        /// <summary>Testing cheat (see DebugCheats): puts an item in the inventory (replacing the oldest if full) and returns its slot.</summary>
+        public int DebugGiveItem(ItemType item)
+        {
+            if (!Live || !HasStateAuthority) return -1;
+            if (ItemCount >= MaxItems) TakeItem(0, out _);
+            return TryAddItem(item) ? ItemCount - 1 : -1;
+        }
+
+        /// <summary>A shot hit this kart: the same spin-out and slowdown as a wrong sign, unless a Shield blocks it.</summary>
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        public void RPC_ApplySpin()
+        {
+            if (BlockedByShield()) return;
+            PenaltyTimer = TickTimer.CreateFromSeconds(Runner, penaltyDuration);
+        }
+
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         public void RPC_ApplySlow()
         {
+            if (BlockedByShield()) return;
             SlowedTimer = TickTimer.CreateFromSeconds(Runner, slowedDuration);
         }
 
@@ -340,6 +447,7 @@ namespace SignRacers.Kart
             spawnDistance = startDistance;
             LaneOffset = lane;
             Distance = startDistance;
+            if (physicsActive) PlaceOnGrid();
         }
 
         /// <summary>Sent by the RaceManager on "race again": back to the start line, clean slate.</summary>
@@ -347,45 +455,154 @@ namespace SignRacers.Kart
         public void RPC_ResetForNewRace()
         {
             Distance = spawnDistance; // back to its grid slot, not the start line itself
-            bumpSlowUntil = 0f;
             Finished = false;
             FinishTime = 0f;
             BoostTimer = default;
             SuperBoostTimer = default;
             PenaltyTimer = default;
             SlowedTimer = default;
+            ShieldTimer = default;
+            MagnetTimer = default;
+            slowOthersUntil = 0f;
+            shotMessageUntil = 0f;
             ItemCount = 0;
             LaneOffset = spawnLane; // back to the lane it started in, not wherever the player steered to
             for (int i = 0; i < MaxItems; i++) Slots.Set(i, 0);
+            if (physicsActive) PlaceOnGrid();
         }
 
-        // ---- Simulation ----
+        // ---- Physics kart ----
 
-        public override void FixedUpdateNetwork()
+        /// <summary>Turns the physics parts on for the kart this device owns. Every other kart is drawn from its networked Distance and LaneOffset.</summary>
+        private void SetUpPhysics()
         {
-            if (!HasStateAuthority) return;
-            localSpeed = 0f;
-            if (Finished) return;                    // parked on the finish line
-            if (!RaceManager.AllowsDriving) return;  // locked during waiting / countdown
+            kartBody = GetComponent<SphereKartController>();
+            kartProgress = GetComponent<KartTrackProgress>();
+            kartGuard = GetComponent<WrongWayGuard>();
+            kartAssist = GetComponent<SteeringAssist>();
+            var body = GetComponent<Rigidbody>();
+            var ball = GetComponent<SphereCollider>();
 
-            // Steering: slide across the road while the player holds a finger on the screen.
-            if (steerInput != 0f)
-                LaneOffset = Mathf.Clamp(LaneOffset + steerInput * steerSpeed * Runner.DeltaTime, -maxLaneOffset, maxLaneOffset);
+            bool hasPhysics = kartBody != null && kartProgress != null;
+            physicsActive = hasPhysics && HasStateAuthority;
 
-            ResolveBumps();
+            if (!hasPhysics && HasStateAuthority)
+                Debug.LogWarning("[Kart] The physics components are missing from this prefab. Run Sign Racers > Add Physics To Kart Prefab.", this);
 
-            float speed = baseSpeed * SpeedScale;
-            if (Runner.SimulationTime < bumpSlowUntil) speed *= bumpSlowMultiplier;
-            if (!BoostTimer.ExpiredOrNotRunning(Runner)) speed *= boostMultiplier;
-            if (!SuperBoostTimer.ExpiredOrNotRunning(Runner)) speed *= superBoostMultiplier;
-            if (!PenaltyTimer.ExpiredOrNotRunning(Runner)) speed *= penaltyMultiplier;
-            if (!SlowedTimer.ExpiredOrNotRunning(Runner)) speed *= slowedMultiplier;
+            if (kartBody != null) kartBody.enabled = physicsActive;
+            if (kartProgress != null) kartProgress.enabled = physicsActive;
+            if (kartGuard != null) kartGuard.enabled = physicsActive;
+            if (kartAssist != null) kartAssist.enabled = physicsActive;
+            if (body != null) body.isKinematic = !physicsActive;
 
-            Distance += speed * Runner.DeltaTime;
-            localSpeed = speed;
+            // A kart we don't drive has no collider of its own on this device. Instead it gets a separate solid
+            // ball that follows it (see CreateProxy), so the kart we drive bumps into it for real.
+            if (ball != null)
+            {
+                ball.enabled = physicsActive;
+                if (!physicsActive && hasPhysics) CreateProxy(ball.radius);
+            }
+
+            if (!physicsActive) return;
+
+            // Bots ignore the screen and pick their own line on the road.
+            if (isBot)
+            {
+                kartBody.IgnorePlayerInput = true;
+                if (kartAssist != null) kartAssist.BotControlled = true;
+            }
+            PlaceOnGrid();
+        }
+
+        private void CreateProxy(float radius)
+        {
+            if (proxyBody != null) return;
+
+            var holder = new GameObject("KartCollisionProxy");
+            holder.layer = gameObject.layer;
+            holder.transform.position = transform.position;
+
+            proxyBody = holder.AddComponent<Rigidbody>();
+            proxyBody.isKinematic = true;
+            proxyBody.interpolation = RigidbodyInterpolation.Interpolate;
+            proxyBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+
+            var ball = holder.AddComponent<SphereCollider>();
+            ball.radius = radius;
+            ball.sharedMaterial = new PhysicsMaterial("KartProxy")
+            {
+                dynamicFriction = 0f,
+                staticFriction = 0f,
+                bounciness = 0f,
+                frictionCombine = PhysicsMaterialCombine.Minimum,
+                bounceCombine = PhysicsMaterialCombine.Minimum
+            };
+            proxyHasTarget = false;
+        }
+
+        private void DestroyProxy()
+        {
+            if (proxyBody != null) Destroy(proxyBody.gameObject);
+            proxyBody = null;
+        }
+
+        private void OnDestroy() => DestroyProxy();
+
+        /// <summary>Moves the proxy ball to where this kart is drawn, through the physics step, so it pushes our kart with the right speed.</summary>
+        private void FixedUpdate()
+        {
+            if (proxyBody == null || !proxyHasTarget) return;
+
+            if ((proxyBody.position - proxyTarget).sqrMagnitude > 25f)
+                proxyBody.position = proxyTarget;   // a restart or a big jump: teleport instead of shoving
+            else
+                proxyBody.MovePosition(proxyTarget);
+        }
+
+        /// <summary>Puts the physics kart on its start-grid slot, facing along the road, and forgets where it was.</summary>
+        private void PlaceOnGrid()
+        {
+            if (!HasStateAuthority || track == null || !track.IsValid) return;
+
+            Vector3 center = track.GetPosition(spawnDistance, out Vector3 forward);
+            forward.y = 0f;
+            forward = forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.forward;
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            Vector3 position = center + right * spawnLane + Vector3.up * 1.2f;
+            float heading = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+
+            kartBody.PlaceAtStart(position, heading);
+            kartProgress.ResetTracking();
+            if (kartAssist != null) kartAssist.SetLine(spawnLane);
+            if (kartGuard != null) kartGuard.ResetSafeSpots(position);
+
+            Distance = spawnDistance;
+            LaneOffset = spawnLane;
+        }
+
+        /// <summary>Each tick, for a physics kart: tell it how fast it may go, and copy where it is on the track into the shared state.</summary>
+        private void PhysicsTick()
+        {
+            kartBody.DrivingEnabled = !Finished && RaceManager.AllowsDriving;
+
+            float multiplier = SpeedScale;
+            if (!BoostTimer.ExpiredOrNotRunning(Runner)) multiplier *= boostSpeedFactor;
+            if (!SuperBoostTimer.ExpiredOrNotRunning(Runner)) multiplier *= superBoostSpeedFactor;
+            if (!MagnetTimer.ExpiredOrNotRunning(Runner)) multiplier *= magnetSpeedFactor;
+            if (!PenaltyTimer.ExpiredOrNotRunning(Runner)) multiplier *= penaltyMultiplier;
+            if (!SlowedTimer.ExpiredOrNotRunning(Runner)) multiplier *= slowedMultiplier;
+            kartBody.SpeedMultiplier = multiplier;
+
+            localSpeed = kartBody.Speed;
+
+            if (!kartProgress.IsTracking) return;
+
+            // Standings and laps use the furthest point reached, so driving backward never loses a place.
+            Distance = kartProgress.BestTotalDistance;
+            LaneOffset = kartProgress.Lateral;
 
             var race = RaceManager.Instance;
-            if (race != null && track != null && track.IsValid)
+            if (!Finished && race != null && track != null && track.IsValid)
             {
                 float raceLength = race.TotalLaps * track.TotalLength;
                 if (Distance >= raceLength)
@@ -397,32 +614,13 @@ namespace SignRacers.Kart
             }
         }
 
-        /// <summary>
-        /// Karts that overlap push each other apart sideways, and the one behind is slowed for a moment.
-        /// Each device only moves the karts it owns, so both karts move away from each other (the owner of each does its own half).
-        /// </summary>
-        private void ResolveBumps()
+        // ---- Simulation ----
+
+        public override void FixedUpdateNetwork()
         {
-            float lap = track != null && track.IsValid ? track.TotalLength : 0f;
-            foreach (var other in All)
-            {
-                if (other == this || other.Object == null || !other.Object.IsValid || other.Finished) continue;
-
-                // Distance to the other kart along the road, wrapped so a kart a whole lap apart doesn't count as next to us.
-                float gap = other.Distance - Distance; // positive = the other kart is ahead
-                if (lap > 0f) gap = Mathf.Repeat(gap + lap * 0.5f, lap) - lap * 0.5f;
-                if (Mathf.Abs(gap) > bumpLength) continue;
-
-                float side = LaneOffset - other.LaneOffset; // positive = we are to the right of it
-                if (Mathf.Abs(side) > bumpWidth) continue;
-
-                // Touching: move away from the other kart. If we're exactly on top of each other, the kart with the higher id goes right.
-                float away = side != 0f ? Mathf.Sign(side) : (Object.Id.Raw > other.Object.Id.Raw ? 1f : -1f);
-                LaneOffset = Mathf.Clamp(LaneOffset + away * bumpPushSpeed * Runner.DeltaTime, -maxLaneOffset, maxLaneOffset);
-
-                // The kart behind ran into the one in front, so it loses a little speed.
-                if (gap > 0f) bumpSlowUntil = Runner.SimulationTime + bumpSlowSeconds;
-            }
+            if (!HasStateAuthority) return;
+            localSpeed = 0f;
+            if (physicsActive) PhysicsTick();
         }
 
         /// <summary>
@@ -482,6 +680,19 @@ namespace SignRacers.Kart
         // so movement looks smooth on every device regardless of tick rate.
         public override void Render()
         {
+            if (physicsActive)
+            {
+                // The physics kart moves and tilts itself. We only keep the camera's "which way is the road" up to date.
+                if (kartProgress != null && kartProgress.IsTracking) TrackForward = kartProgress.TrackForward;
+
+                // Penalty: one full spin of the visible kart while the penalty is active.
+                float spin = 0f;
+                float? left = PenaltyTimer.RemainingTime(Runner);
+                if (left.HasValue && left.Value > 0f) spin = 360f * (1f - left.Value / penaltyDuration);
+                kartBody.SpinDegrees = spin;
+                return;
+            }
+
             if (track == null || !track.IsValid) return;
 
             UpdateVisualDistance();
@@ -489,7 +700,17 @@ namespace SignRacers.Kart
             TrackForward = forward;
             Vector3 right = Vector3.Cross(Vector3.up, forward);
             float lateralSpeed = UpdateVisualLane();
-            transform.position = pos + right * visualLane + Vector3.up * heightOffset;
+            // A kart built for physics has its root at the middle of the ball, so sit it one radius above the road
+            // and put the visible model where the physics kart would hold it.
+            float rise = 0.85f;
+            if (kartBody != null && kartBody.Model != null)
+            {
+                rise = -kartBody.ModelHeightOffset;
+                kartBody.Model.localPosition = new Vector3(0f, kartBody.ModelHeightOffset, 0f);
+            }
+            transform.position = pos + right * visualLane + Vector3.up * rise;
+            proxyTarget = transform.position;
+            proxyHasTarget = true;
 
             Quaternion rot = Quaternion.LookRotation(forward, Vector3.up);
 
@@ -538,7 +759,7 @@ namespace SignRacers.Kart
             float dt = Time.deltaTime;
 
             // Full lean at full steer speed.
-            float steer = Mathf.Clamp(lateralSpeed / steerSpeed, -1f, 1f);
+            float steer = Mathf.Clamp(lateralSpeed / FullLeanLaneSpeed, -1f, 1f);
             leanDegrees = Mathf.Lerp(leanDegrees, steer * maxLeanDegrees, 1f - Mathf.Exp(-leanSmoothing * dt));
             return leanDegrees;
         }

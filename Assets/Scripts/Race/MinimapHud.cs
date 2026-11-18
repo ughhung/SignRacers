@@ -15,8 +15,8 @@ namespace SignRacers.Race
     /// </summary>
     public class MinimapHud : MonoBehaviour
     {
-        private const int Padding = 8;        // empty border around the track, in texture pixels
-        private const float LineRadius = 3f;  // road line thickness on the map, in texture pixels
+        // Empty border around the track, in texture pixels. It grows with the line so a thick line is never cut off.
+        private int Padding => Mathf.CeilToInt(lineRadius + 1.5f) + 4;
 
         [Header("Where it draws")]
         [Tooltip("The RawImage inside the map box. Dots are created as its children. Add an Aspect Ratio Fitter (Fit In Parent) to it so the map keeps its proportions.")]
@@ -25,7 +25,11 @@ namespace SignRacers.Race
         [Header("Look")]
         [SerializeField] private Color roadColor = new Color(0.88f, 0.88f, 0.92f);
         [SerializeField] private Color outlineColor = new Color(0.08f, 0.08f, 0.12f, 0.9f);
-        [SerializeField] private Color startLineColor = new Color(0.35f, 0.95f, 0.45f);
+        [Tooltip("The start line is a checkered flag in these two colors.")]
+        [SerializeField] private Color startLineColor = Color.white;
+        [SerializeField] private Color startLineColorDark = new Color(0.08f, 0.08f, 0.12f);
+        [Tooltip("How thick the road line is on the map, in texture pixels (half its width). The dark outline adds a little more.")]
+        [SerializeField] private float lineRadius = 3f;
         [Tooltip("Size of the map image in pixels along its longest side.")]
         [SerializeField] private int textureSize = 256;
         [Tooltip("Dot size in HUD units (the HUD is 1080 wide).")]
@@ -37,7 +41,13 @@ namespace SignRacers.Race
         [Tooltip("Mirrors the map left-to-right (applied before the turns).")]
         [SerializeField] private bool flipHorizontal = false;
 
-        private static readonly Color[] PlayerColors =
+        [Header("Dot colors")]
+        [Tooltip("Your own dot (it also gets a white ring).")]
+        [SerializeField] private Color localDotColor = new Color(1f, 0.92f, 0.2f);
+        [Tooltip("The bot karts.")]
+        [SerializeField] private Color botDotColor = new Color(0.7f, 0.7f, 0.7f);
+        [Tooltip("The other players, one color each by player number.")]
+        [SerializeField] private Color[] playerDotColors =
         {
             new Color(1.0f, 0.35f, 0.35f),  // red
             new Color(0.40f, 0.65f, 1.0f),  // blue
@@ -152,7 +162,7 @@ namespace SignRacers.Race
             float size = local ? dotSize * 1.5f : dotSize;
             dot.root.sizeDelta = new Vector2(size, size);
 
-            dot.fill.color = local ? new Color(1f, 0.92f, 0.2f) : ColorFor(kart);
+            dot.fill.color = local ? localDotColor : ColorFor(kart);
             dot.ring.gameObject.SetActive(local);
             if (local)
             {
@@ -168,11 +178,11 @@ namespace SignRacers.Race
             }
         }
 
-        private static Color ColorFor(KartPathFollower kart)
+        private Color ColorFor(KartPathFollower kart)
         {
-            if (kart.IsBot) return new Color(0.7f, 0.7f, 0.7f);
+            if (kart.IsBot || playerDotColors.Length == 0) return botDotColor;
             int id = kart.Object != null && kart.Object.IsValid ? kart.Object.InputAuthority.PlayerId : 0;
-            return PlayerColors[Mathf.Abs(id) % PlayerColors.Length];
+            return playerDotColors[Mathf.Abs(id) % playerDotColors.Length];
         }
 
         /// <summary>World position to flat map coordinates, with the flip and turns applied.</summary>
@@ -223,7 +233,7 @@ namespace SignRacers.Race
             // Two passes: a dark outline first, then the lighter road line on top.
             for (int pass = 0; pass < 2; pass++)
             {
-                float radius = pass == 0 ? LineRadius + 1.5f : LineRadius;
+                float radius = pass == 0 ? lineRadius + 1.5f : lineRadius;
                 Color32 color = pass == 0 ? (Color32)outlineColor : (Color32)roadColor;
 
                 int steps = Mathf.Clamp(Mathf.CeilToInt(track.TotalLength * scale / 1.2f), 100, 3000);
@@ -234,15 +244,12 @@ namespace SignRacers.Race
                 }
             }
 
-            // A short green tick across the road at the start and finish line.
+            // A small checkered flag across the road at the start and finish line.
             Vector3 startWorld = track.GetPosition(0f, out Vector3 forward);
             Vector2 start = Project(startWorld);
             Vector2 along = (Project(startWorld + forward) - start).normalized;
             Vector2 across = new Vector2(-along.y, along.x);
-            float sx = (start.x - minX) * scale + Padding;
-            float sz = (start.y - minZ) * scale + Padding;
-            for (float t = -LineRadius * 1.8f; t <= LineRadius * 1.8f; t += 0.7f)
-                Stamp(pixels, width, height, sx + across.x * t, sz + across.y * t, 1.4f, (Color32)startLineColor);
+            DrawChecker(pixels, width, height, (start.x - minX) * scale + Padding, (start.y - minZ) * scale + Padding, along, across);
 
             mapTexture = new Texture2D(width, height, TextureFormat.RGBA32, false)
             {
@@ -266,6 +273,28 @@ namespace SignRacers.Race
 
             dotSprite = MakeDotSprite(64);
             return true;
+        }
+
+        /// <summary>Two rows of squares across the road, centered on (cx, cy). 'along' runs down the road, 'across' over it.</summary>
+        private void DrawChecker(Color32[] pixels, int width, int height, float cx, float cy, Vector2 along, Vector2 across)
+        {
+            float half = lineRadius * 1.8f;                    // half the width across the road
+            float cell = Mathf.Max(1.5f, lineRadius * 0.6f);   // one square
+            float reach = half + cell;                         // the flag fits inside this distance from the center
+
+            int xMin = Mathf.Max(0, Mathf.FloorToInt(cx - reach)), xMax = Mathf.Min(width - 1, Mathf.CeilToInt(cx + reach));
+            int yMin = Mathf.Max(0, Mathf.FloorToInt(cy - reach)), yMax = Mathf.Min(height - 1, Mathf.CeilToInt(cy + reach));
+            for (int y = yMin; y <= yMax; y++)
+            {
+                for (int x = xMin; x <= xMax; x++)
+                {
+                    var offset = new Vector2(x + 0.5f - cx, y + 0.5f - cy);
+                    float a = Vector2.Dot(offset, across), b = Vector2.Dot(offset, along);
+                    if (Mathf.Abs(a) > half || Mathf.Abs(b) > cell) continue;
+                    int square = Mathf.FloorToInt((a + half) / cell) + Mathf.FloorToInt((b + cell) / cell);
+                    pixels[y * width + x] = (Color32)(square % 2 == 0 ? startLineColor : startLineColorDark);
+                }
+            }
         }
 
         private static void Stamp(Color32[] pixels, int width, int height, float cx, float cy, float radius, Color32 color)

@@ -11,7 +11,7 @@ namespace SignRacers.Track
     /// </summary>
     public class StartGridMarkings : MonoBehaviour
     {
-        [Tooltip("Optional. A material for the lines (create one with the Universal Render Pipeline/Unlit shader, white). If empty, one is made automatically.")]
+        [Tooltip("Drag your own material for the white lines here (for example Universal Render Pipeline/Unlit, white). Empty: the lines have no material.")]
         [SerializeField] private Material lineMaterial;
 
         [Header("Line")]
@@ -27,7 +27,6 @@ namespace SignRacers.Track
         private const int Slots = 4;
 
         private GameBootstrap bootstrap;
-        private Material madeMaterial;
         private int builtVersion = -1;
         private Transform holder;
 
@@ -42,11 +41,6 @@ namespace SignRacers.Track
 
             Build(track);
             builtVersion = TrackLoader.Version;
-        }
-
-        private void OnDestroy()
-        {
-            if (madeMaterial != null) Destroy(madeMaterial);
         }
 
         private void Build(TrackPath track)
@@ -78,16 +72,7 @@ namespace SignRacers.Track
 
         private Material GetMaterial()
         {
-            if (lineMaterial != null) return lineMaterial;
-            if (madeMaterial != null) return madeMaterial;
-
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (shader == null) shader = Shader.Find("Sprites/Default");
-            if (shader == null) shader = Shader.Find("Unlit/Color");
-            if (shader == null) return null;
-
-            madeMaterial = new Material(shader) { name = "GridLines", color = Color.white };
-            return madeMaterial;
+            return lineMaterial;   // empty: the lines have no material until you set Line Material
         }
 
         /// <summary>One flat strip (x runs across the road, z runs along it), centred on the object.</summary>

@@ -52,6 +52,8 @@ namespace SignRacers.Signs
         private float pendingStart;
         private float enabledAt = -1f;
         private float lastClearTime = -1f;
+        private string appliedFocus; // the sign list the toolkit is limited to right now
+        private string failedFocus;  // a sign list the toolkit refused (warned about once)
 
         /// <summary>The Sign Recognizer view, so the HUD can place or show it.</summary>
         public SignRecognizer View => recognizer;
@@ -179,15 +181,28 @@ namespace SignRacers.Signs
         private void ApplyFocus()
         {
             if (recognizer == null || signs == null || signs.Length == 0) return;
+
+            string key = string.Join(",", signs);
+            if (key == appliedFocus) return; // already limited to these signs; asking again is not allowed while the camera runs
+
             try
             {
                 // With ONE gallery active, plain words work. With several, the toolkit needs "gallery:word"
                 // and throws otherwise, so leave only popsign ticked on the Sign Recognizer.
                 recognizer.Focus(signs);
+                appliedFocus = key;
             }
             catch (ArgumentException ex)
             {
                 Debug.LogError("[ASL] Focus rejected the sign list: " + ex.Message);
+            }
+            catch (Exception ex)
+            {
+                // The toolkit only accepts a new sign list while its camera graph is closed ("AddPacket is not allowed while the
+                // graph is OPENED"). The camera is already running, so keep the previous list and carry on.
+                if (failedFocus == key) return;
+                failedFocus = key;
+                Debug.LogWarning("[ASL] Couldn't change the sign list while the camera is running; still using the previous list. (" + ex.Message + ")");
             }
         }
 
@@ -199,3 +214,4 @@ namespace SignRacers.Signs
         }
     }
 }
+

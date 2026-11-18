@@ -17,6 +17,10 @@ namespace SignRacers.Core
         [SerializeField] private float lookAhead = 8f;
         [SerializeField] private float positionSmoothing = 6f;
         [SerializeField] private float rotationSmoothing = 6f;
+        [Tooltip("How quickly the camera follows a change in the road's direction, for example where a shortcut joins the main road. Lower is smoother.")]
+        [SerializeField] private float directionSmoothing = 4f;
+        [Tooltip("Sit behind the way the kart points (it swings round as you steer, like a racing game) instead of behind the road direction.")]
+        [SerializeField] private bool followKartHeading = true;
 
         [Header("Zoom in at GO")]
         [Tooltip("Far away view used while waiting and during the countdown.")]
@@ -27,7 +31,9 @@ namespace SignRacers.Core
         [SerializeField] private float zoomDuration = 1.2f;
 
         private KartPathFollower kart;
+        private SphereKartController body;
         private bool snapped;
+        private Vector3 smoothForward;
         private float blend = 1f; // 0 = far intro view, 1 = racing view
 
         private void LateUpdate()
@@ -38,15 +44,18 @@ namespace SignRacers.Core
                 {
                     if (k.IsBot || !k.HasStateAuthority) continue;
                     kart = k;
+                    body = k.GetComponent<SphereKartController>();
                     snapped = false;
                     break;
                 }
                 if (kart == null) return;
             }
 
-            Vector3 forward = kart.TrackForward;
+            Vector3 forward = followKartHeading && body != null && body.enabled ? body.Forward : kart.TrackForward;
             forward.y = 0f;
             forward = forward.sqrMagnitude > 0.0001f ? forward.normalized : Vector3.forward;
+            smoothForward = snapped ? Vector3.Slerp(smoothForward, forward, 1f - Mathf.Exp(-directionSmoothing * Time.deltaTime)) : forward;
+            forward = smoothForward;
 
             // Far view until GO, then zoom in. With no RaceManager (testing a lone scene) it is always the racing view.
             var race = RaceManager.Instance;

@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Fusion;
 using Fusion.Sockets;
 using SignRacers.Core;
+using SignRacers.Signs;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -93,6 +94,10 @@ namespace SignRacers.UI
             rows.Clear();
         }
 
+        /// <summary>The room's prompt mode as players know it (Sign to Race, Tap to Race, Hybrid). Every host's room carries the tag (see GameBootstrap).</summary>
+        private static string ModeLabel(SessionInfo session) =>
+            PromptModeChoice.Label(Enum.Parse<PromptMode>((string)session.Properties[PromptModeChoice.SessionKey].PropertyValue));
+
         public void OnSessionListUpdated(NetworkRunner source, List<SessionInfo> sessionList)
         {
             if (source != runner) return;
@@ -110,7 +115,7 @@ namespace SignRacers.UI
                 row.gameObject.SetActive(true);
                 row.name = "Room_" + session.Name;
                 var label = row.GetComponentInChildren<TMP_Text>(true);
-                if (label != null) label.text = $"Room {session.Name}      {session.PlayerCount}/{session.MaxPlayers}";
+                if (label != null) label.text = $"Room {session.Name}      {session.PlayerCount}/{session.MaxPlayers}      {ModeLabel(session)}";
                 string roomName = session.Name;
                 row.onClick.AddListener(() => JoinRequested?.Invoke(roomName));
                 rows.Add(row.gameObject);
@@ -130,7 +135,10 @@ namespace SignRacers.UI
         public void OnDisconnectedFromServer(NetworkRunner r, NetDisconnectReason reason) { }
         public void OnConnectRequest(NetworkRunner r, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token) { }
         public void OnConnectFailed(NetworkRunner r, NetAddress address, NetConnectFailedReason reason) { }
+        // Fusion marks this message type obsolete but its callback interface still requires the method, so the warning is silenced for this line only.
+#pragma warning disable CS0618
         public void OnUserSimulationMessage(NetworkRunner r, SimulationMessagePtr message) { }
+#pragma warning restore CS0618
         public void OnCustomAuthenticationResponse(NetworkRunner r, Dictionary<string, object> data) { }
         public void OnHostMigration(NetworkRunner r, HostMigrationToken token) { }
         public void OnReliableDataReceived(NetworkRunner r, PlayerRef player, ReliableKey key, ReadOnlySpan<byte> data) { }

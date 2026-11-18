@@ -1,0 +1,377 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3181471486688040680
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 591387942589142645}
+  - component: {fileID: 5977238051013517125}
+  - component: {fileID: 5837487836916259961}
+  - component: {fileID: 7037649455550856629}
+  - component: {fileID: 288411770536654235}
+  - component: {fileID: 2052161363755356684}
+  - component: {fileID: 3840733818645209104}
+  - component: {fileID: 5796505951991529539}
+  - component: {fileID: 7191296357268933734}
+  m_Layer: 0
+  m_Name: BotKart
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &591387942589142645
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3181471486688040680}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7589606015355320508}
+  - {fileID: 1809448439589105778}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5977238051013517125
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3181471486688040680}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 3190192558
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 262146
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 5837487836916259961}
+  ForceRemoteRenderTimeframe: 0
+--- !u!114 &5837487836916259961
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3181471486688040680}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 103ac340f180e41a7aca6a5d5d3bcdb1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.Kart.KartPathFollower
+  boostSpeedFactor: 1.4
+  superBoostSpeedFactor: 1.8
+  penaltyMultiplier: 0.4
+  slowedMultiplier: 0.5
+  boostDuration: 1.5
+  superBoostDuration: 2.5
+  penaltyDuration: 1.5
+  slowedDuration: 3
+  shieldDuration: 8
+  shotRange: 120
+  magnetDuration: 4
+  magnetSpeedFactor: 2.2
+  maxLeanDegrees: 15
+  leanSmoothing: 8
+  isBot: 1
+  _Distance: 0
+  _LaneOffset: 0
+  _Finished:
+    RawValue: 0
+  _SignReady:
+    RawValue: 0
+  _FinishTime: 0
+  _ItemCount: 0
+--- !u!135 &7037649455550856629
+SphereCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3181471486688040680}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Radius: 0.85
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!54 &288411770536654235
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3181471486688040680}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!114 &2052161363755356684
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3181471486688040680}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13aebb11235bb4197a22e0eb7f411fec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.Kart.SphereKartController
+  model: {fileID: 7589606015355320508}
+  modelHeightOffset: -0.85
+  maxSpeed: 25
+  acceleration: 20
+  overspeedDrag: 15
+  turnSpeed: 110
+  speedForFullTurn: 8
+  steerSmoothing: 10
+  grip: 7
+  extraGravity: 2
+  enableDrift: 0
+  driftSteerThreshold: 0.8
+  driftStartDelay: 0.3
+  driftMinSpeed: 0.5
+  driftGrip: 1.8
+  driftTurnBonus: 1.3
+  driftExitSteer: 0.35
+  driftMinForBoost: 0.6
+  driftBoostMultiplier: 1.25
+  driftBoostPerSecond: 0.5
+  leanDegrees: 12
+  driftSlideDegrees: 22
+  modelSmoothing: 14
+  groundRayLength: 1.5
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  showDebugText: 1
+  respawnBelowY: -30
+  logStartup: 0
+--- !u!114 &3840733818645209104
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3181471486688040680}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8e525cc79950467e9ee9dcccf4db6ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.Kart.KartTrackProgress
+  track: {fileID: 0}
+  searchHalfWindow: 40
+  lostDistance: 30
+  showDebugText: 0
+--- !u!114 &5796505951991529539
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3181471486688040680}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e18955960567e4742872061742155db2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.Kart.SteeringAssist
+  strength: 1
+  edgeMargin: 0
+  lateralSpeed: 8
+  returnToCenterSpeed: 1.5
+  lookAheadSlow: 8
+  lookAheadFast: 20
+  fullSteerAngle: 25
+  showDebugText: 1
+--- !u!114 &7191296357268933734
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3181471486688040680}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0d297d6742724681a79b06fbe146c91, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.Kart.WrongWayGuard
+  trackDirection: {x: 0, y: 0, z: 1}
+  wrongWayAngle: 100
+  showMessageAfter: 0.8
+  respawnAfter: 3
+  stuckSpeed: 2
+  stuckSeconds: 2.5
+  fallDepth: 4
+  backAfterFall: 70
+  backAfterStuck: 20
+--- !u!1001 &7466039930888697017
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 591387942589142645}
+    m_Modifications:
+    - target: {fileID: 1067073522300046341, guid: 18f001522390742b1a4b37a1522b33bd, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067073522300046341, guid: 18f001522390742b1a4b37a1522b33bd, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067073522300046341, guid: 18f001522390742b1a4b37a1522b33bd, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067073522300046341, guid: 18f001522390742b1a4b37a1522b33bd, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067073522300046341, guid: 18f001522390742b1a4b37a1522b33bd, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067073522300046341, guid: 18f001522390742b1a4b37a1522b33bd, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067073522300046341, guid: 18f001522390742b1a4b37a1522b33bd, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067073522300046341, guid: 18f001522390742b1a4b37a1522b33bd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067073522300046341, guid: 18f001522390742b1a4b37a1522b33bd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067073522300046341, guid: 18f001522390742b1a4b37a1522b33bd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5813082422457602390, guid: 18f001522390742b1a4b37a1522b33bd, type: 3}
+      propertyPath: m_Name
+      value: RedKartModel
+      objectReference: {fileID: 0}
+    - target: {fileID: 8594549729933786316, guid: 18f001522390742b1a4b37a1522b33bd, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 92c687d0a066a45b6b514fd14f16e9bb, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 18f001522390742b1a4b37a1522b33bd, type: 3}
+--- !u!4 &7589606015355320508 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1067073522300046341, guid: 18f001522390742b1a4b37a1522b33bd, type: 3}
+  m_PrefabInstance: {fileID: 7466039930888697017}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &7590695158078606250
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 591387942589142645}
+    m_Modifications:
+    - target: {fileID: 4977704073921789579, guid: 22edde11f78f3487b99de8eee0a7a379, type: 3}
+      propertyPath: m_Name
+      value: ShieldBubble
+      objectReference: {fileID: 0}
+    - target: {fileID: 4977704073921789579, guid: 22edde11f78f3487b99de8eee0a7a379, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8091810485711305688, guid: 22edde11f78f3487b99de8eee0a7a379, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8091810485711305688, guid: 22edde11f78f3487b99de8eee0a7a379, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8091810485711305688, guid: 22edde11f78f3487b99de8eee0a7a379, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8091810485711305688, guid: 22edde11f78f3487b99de8eee0a7a379, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8091810485711305688, guid: 22edde11f78f3487b99de8eee0a7a379, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8091810485711305688, guid: 22edde11f78f3487b99de8eee0a7a379, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8091810485711305688, guid: 22edde11f78f3487b99de8eee0a7a379, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8091810485711305688, guid: 22edde11f78f3487b99de8eee0a7a379, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8091810485711305688, guid: 22edde11f78f3487b99de8eee0a7a379, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8091810485711305688, guid: 22edde11f78f3487b99de8eee0a7a379, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 22edde11f78f3487b99de8eee0a7a379, type: 3}
+--- !u!4 &1809448439589105778 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8091810485711305688, guid: 22edde11f78f3487b99de8eee0a7a379, type: 3}
+  m_PrefabInstance: {fileID: 7590695158078606250}
+  m_PrefabAsset: {fileID: 0}

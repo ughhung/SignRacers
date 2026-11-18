@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Fusion;
 using SignRacers.Kart;
+using SignRacers.Signs;
 using SignRacers.Track;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -19,6 +20,7 @@ namespace SignRacers.Core
     /// joining one may not, so a mistyped code fails instead of making an empty room.
     /// Quick Play uses NO session name: Fusion joins any open Quick Play room (tag kind = quick), or creates one.
     /// A host can make their code room public; it is tagged kind = hosted and appears in the menu's Browse list, never in Quick Play.
+    /// A host's room also carries its prompt mode (Sign to Race / Tap to Race / Hybrid) as a tag, so the Browse list can show it.
     /// </summary>
     public class GameBootstrap : SimulationBehaviour, IPlayerJoined
     {
@@ -77,7 +79,9 @@ namespace SignRacers.Core
             if (fromMenu) gameMode = onlineFromMenu ? GameMode.Shared : GameMode.Single;
 
             // Load the track first, so every kart that appears finds its track ready.
-            if (!await TrackLoader.Load(TrackCatalog.SceneName(0)))
+            // Solo: the track chosen on the menu. Everything else starts on the first track (rooms switch tracks themselves).
+            int firstTrack = GameSession.StartedFromMenu && GameSession.Mode == SessionMode.Solo ? SoloTrackChoice.TrackId : 0;
+            if (!await TrackLoader.Load(TrackCatalog.SceneName(firstTrack)))
             {
                 GameSession.LastError = "The track could not be loaded.";
                 ReturnToMenu();
@@ -111,9 +115,13 @@ namespace SignRacers.Core
                     args.IsVisible = false; // private: reachable only by its code
                     args.IsOpen = true;
                     args.EnableClientSessionCreation = GameSession.IsCreatingRoom;
-                    // A host's room can later be made visible in the Browse list (kind = hosted). Joiners just use the code or the list.
+                    // A host's room can later be made visible in the Browse list (kind = hosted), which also shows its prompt mode. Joiners just use the code or the list.
                     if (GameSession.IsCreatingRoom)
-                        args.SessionProperties = new Dictionary<string, SessionProperty> { [GameSession.KindKey] = GameSession.KindHosted };
+                        args.SessionProperties = new Dictionary<string, SessionProperty>
+                        {
+                            [GameSession.KindKey] = GameSession.KindHosted,
+                            [PromptModeChoice.SessionKey] = PromptModeChoice.Mode.ToString(),
+                        };
                 }
             }
 

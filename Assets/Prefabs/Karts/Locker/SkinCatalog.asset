@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fdf4c1c68e5474eb7a80d543ba72288e, type: 3}
+  m_Name: SkinCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.Skins.SkinCatalog
+  skins:
+  - id: blue_kart
+    displayName: Blue Kart
+    prefab: {fileID: 4496070901886061793, guid: 71164678f45d341d087e0d1c9f9652fd, type: 3}
+    price: 0
+    startsOwned: 1
+  - id: red_kart
+    displayName: Red Kart
+    prefab: {fileID: 5813082422457602390, guid: 18f001522390742b1a4b37a1522b33bd, type: 3}
+    price: 3
+    startsOwned: 0
+  - id: orange_kart
+    displayName: Orange kart
+    prefab: {fileID: 5813082422457602390, guid: 32f638343342b4a7bb8699e69e73a754, type: 3}
+    price: 3
+    startsOwned: 0
+  - id: yellow_kart
+    displayName: Yellow Kart
+    prefab: {fileID: 4496070901886061793, guid: f363723e58af140ed82430604ca6b215, type: 3}
+    price: 3
+    startsOwned: 0
+  - id: green_kart
+    displayName: Green Kart
+    prefab: {fileID: 5813082422457602390, guid: f3924aea0f43147b28e2f95d8ee254a4, type: 3}
+    price: 3
+    startsOwned: 0
+  - id: purple_kart
+    displayName: Purple Kart
+    prefab: {fileID: 5813082422457602390, guid: f1886985d8f8c428abfc761efc965207, type: 3}
+    price: 3
+    startsOwned: 0
+  - id: pink_kart
+    displayName: Pink kart
+    prefab: {fileID: 4496070901886061793, guid: 3e8bbe8f3d7d94d239f61b8ee9806840, type: 3}
+    price: 3
+    startsOwned: 0
+  - id: cat_cab
+    displayName: Cat Cab
+    prefab: {fileID: 1121332665125564419, guid: 6a7837a4f28454aed947f7db56b1bdfb, type: 3}
+    price: 10
+    startsOwned: 0

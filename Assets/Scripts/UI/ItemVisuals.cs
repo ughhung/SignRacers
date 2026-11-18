@@ -17,6 +17,9 @@ namespace SignRacers.UI
         public Sprite empty;
         public Sprite superBoost;
         public Sprite slowOthers;
+        public Sprite shield;
+        public Sprite shot;
+        public Sprite magnet;
 
         private static ItemVisuals fallback;
 
@@ -39,6 +42,9 @@ namespace SignRacers.UI
             {
                 case ItemType.SuperBoost: return superBoost;
                 case ItemType.SlowOthers: return slowOthers;
+                case ItemType.Shield: return shield;
+                case ItemType.Shot: return shot;
+                case ItemType.Magnet: return magnet;
                 default: return empty;
             }
         }

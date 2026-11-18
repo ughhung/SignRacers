@@ -4,6 +4,7 @@ using System.Linq;
 using Fusion;
 using SignRacers.Core;
 using SignRacers.Kart;
+using SignRacers.Signs;
 using SignRacers.Track;
 using UnityEngine;
 
@@ -23,6 +24,7 @@ namespace SignRacers.Race
     /// If no RaceManager exists in the scene, karts just drive freely like before.
     /// Quick Play (public) rooms: the lobby starts by itself on a timer once enough players are in,
     /// and the track is the one with the most votes (see PlayerVote.TrackVote).
+    /// The room's prompt mode (Sign / Tap / Hybrid) is set once, by whoever made the room, and copied into PromptModeChoice on every device.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public class RaceManager : NetworkBehaviour
@@ -71,6 +73,9 @@ namespace SignRacers.Race
 
         /// <summary>Which track the room races on (a position in TrackCatalog). Private rooms: the host picks it. Quick Play: the most voted track.</summary>
         [Networked] public int TrackId { get; set; }
+
+        /// <summary>The prompt mode of this room (a PromptMode), set by whoever made the room. Every device copies it into PromptModeChoice.</summary>
+        [Networked] public int RoomMode { get; set; }
 
         /// <summary>True for a Quick Play room (public, starts on a timer, track by vote).</summary>
         [Networked] public NetworkBool IsPublicRoom { get; set; }
@@ -173,6 +178,10 @@ namespace SignRacers.Race
         {
             Instance = this;
 
+            // The room's prompt mode: whoever made the room (the host, or you in Solo) stores their pick once, and every device copies it.
+            if (HasStateAuthority) RoomMode = (int)PromptModeChoice.Mode;
+            PromptModeChoice.Apply((PromptMode)RoomMode);
+
             // An online room starts in the lobby. Solo picks its signs on the menu, then gets the practice
             // screen (the lobby is skipped). Played directly in the editor: straight to waiting.
             // (Only the owner sets state, others just receive it.)
@@ -182,6 +191,10 @@ namespace SignRacers.Race
 
             if (HasStateAuthority && GameSession.StartedFromMenu)
                 IsPublicRoom = GameSession.Mode == SessionMode.Multiplayer && GameSession.IsPublic;
+
+            // Solo: race on the track chosen on the menu.
+            if (HasStateAuthority && GameSession.StartedFromMenu && GameSession.Mode == SessionMode.Solo)
+                TrackId = TrackCatalog.Wrap(SoloTrackChoice.TrackId);
         }
 
         /// <summary>Owner only: leave the lobby, close the room to newcomers, and get the race going. (Private rooms: the host taps START. Quick Play: the lobby timer calls it.)</summary>

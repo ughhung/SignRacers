@@ -16,11 +16,10 @@ namespace SignRacers.Track
     {
         private const string MeshName = "TrackRoad";
 
-        [SerializeField] private TrackPath track;
+        [SerializeField] private SplineLine track;
 
         [Header("Shape")]
-        [Tooltip("Total road width. Karts use lanes up to 6 units to the right, so keep this at 16 or more.")]
-        [SerializeField] private float width = 16f;
+        private float width => track != null ? track.RoadWidth : 16f;   // set on the track line (Road Width)
         [Tooltip("Distance between steps along the curve. Smaller is smoother but heavier.")]
         [SerializeField] private float stepLength = 2f;
         [Tooltip("Lifts the road slightly above the track curve so it doesn't flicker against the ground.")]
@@ -50,6 +49,7 @@ namespace SignRacers.Track
             int hash = track.ComputeShapeHash();
             unchecked
             {
+                hash = hash * 31 + TrackGap.GapHash();
                 hash = hash * 31 + width.GetHashCode();
                 hash = hash * 31 + stepLength.GetHashCode();
                 hash = hash * 31 + heightAboveTrack.GetHashCode();
@@ -99,8 +99,10 @@ namespace SignRacers.Track
                 uvs[i * 2 + 1] = new Vector2(1f, v);
             }
 
+            int skipped = 0;
             for (int i = 0; i < steps; i++)
             {
+                if (TrackGap.InGap(track, length * (i + 0.5f) / steps)) { skipped++; continue; } // no road in a gap (the triangles stay empty)
                 int l0 = i * 2, r0 = i * 2 + 1, l1 = i * 2 + 2, r1 = i * 2 + 3;
                 int t = i * 6;
                 if (!flipFaces)
@@ -115,6 +117,7 @@ namespace SignRacers.Track
                 }
             }
 
+            Debug.Log($"[TrackRoad] built {steps} steps, {skipped} left out for gaps.", this);
             var filter = GetComponent<MeshFilter>();
             Mesh mesh = filter.sharedMesh;
             if (mesh == null || mesh.name != MeshName)
@@ -139,6 +142,7 @@ namespace SignRacers.Track
             lastHash = track.ComputeShapeHash();
             unchecked
             {
+                lastHash = lastHash * 31 + TrackGap.GapHash();
                 lastHash = lastHash * 31 + width.GetHashCode();
                 lastHash = lastHash * 31 + stepLength.GetHashCode();
                 lastHash = lastHash * 31 + heightAboveTrack.GetHashCode();

@@ -115,9 +115,6 @@ namespace SignRacers.EditorTools
             {
                 trackObject = new GameObject("Track", typeof(SplineContainer), typeof(TrackPath));
                 Undo.RegisterCreatedObjectUndo(trackObject, "Generate Track");
-
-                var road = new GameObject("Road", typeof(TrackRoadGenerator));
-                road.transform.SetParent(trackObject.transform, false);
             }
 
             var container = trackObject.GetComponent<SplineContainer>();
@@ -133,7 +130,7 @@ namespace SignRacers.EditorTools
 
             var path = trackObject.GetComponent<TrackPath>();
             path.Rebuild();
-            foreach (var road in trackObject.GetComponentsInChildren<TrackRoadGenerator>()) road.Generate();
+            SignRacers.Track.Tools.RoadSetup.Enable(path);
 
             EditorSceneManager.MarkSceneDirty(trackObject.scene);
             Selection.activeGameObject = trackObject;

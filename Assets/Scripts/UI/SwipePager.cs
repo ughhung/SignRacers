@@ -31,6 +31,9 @@ namespace SignRacers.UI
 
         private RectTransform Rect => (RectTransform)transform;
 
+        /// <summary>For pagers built in code: hand over the pages.</summary>
+        public void SetPages(RectTransform[] newPages) => pages = newPages;
+
         /// <summary>How many pages are in use (the rest stay hidden).</summary>
         public void SetCount(int count)
         {

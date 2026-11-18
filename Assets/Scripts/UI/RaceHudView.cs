@@ -178,6 +178,9 @@ namespace SignRacers.UI
             {
                 case ItemType.SuperBoost: return "SUPER\nBOOST";
                 case ItemType.SlowOthers: return "SLOW\nOTHERS";
+                case ItemType.Shield: return "SHIELD";
+                case ItemType.Shot: return "SHOT";
+                case ItemType.Magnet: return "MAGNET";
                 default: return item.ToString();
             }
         }

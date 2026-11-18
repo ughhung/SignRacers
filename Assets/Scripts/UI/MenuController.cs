@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using SignRacers.Core;
+using SignRacers.Signs;
+using SignRacers.Track;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -38,19 +40,13 @@ namespace SignRacers.UI
         [Header("Word picker")]
         [Tooltip("Optional. Not needed now that the tray shows your picks.")]
         [SerializeField] private TMP_Text counterText;
-        [Tooltip("Optional. The filter chips under the search box. The first one is 'All'; the others are named after a category in SignCategories.txt.")]
-        [SerializeField] private Button[] filterChips;
-        [SerializeField] private TMP_InputField searchField;
-        [SerializeField] private RectTransform listContent;
-        [Tooltip("A hidden button that is copied once per word.")]
-        [SerializeField] private Button wordButtonTemplate;
+        [Tooltip("The shared search box + chips + word list (the SignList prefab).")]
+        [SerializeField] private SignListView signList;
         [SerializeField] private Button randomButton;
         [SerializeField] private Button startButton;
         [SerializeField] private Button backButton;
         [Tooltip("Optional. The row of 5 slots above the list that shows your picks. Tap a filled slot to remove that word.")]
         [SerializeField] private Button[] traySlots;
-        [SerializeField] private Color normalColor = new Color(0.30f, 0.30f, 0.30f);
-        [SerializeField] private Color selectedColor = new Color(0.55f, 0.55f, 0.55f);
 
         [Header("Multiplayer")]
         [Tooltip("Optional. Joins any open public room (or starts one). Add it with Sign Racers > Add Quick Play Button To Menu.")]
@@ -71,17 +67,34 @@ namespace SignRacers.UI
         [SerializeField] private PublicGameBrowser browser;
         [SerializeField] private Button browseBackButton;
 
+        [Header("Solo track choice (built by Sign Racers > Add Track Panel To Menu)")]
+        [SerializeField] private GameObject trackPanel;
+        [Tooltip("The list the track buttons are added to.")]
+        [SerializeField] private RectTransform trackListContent;
+        [Tooltip("A hidden button that is copied once per track in the TrackCatalog.")]
+        [SerializeField] private Button trackButtonTemplate;
+        [SerializeField] private Button trackBackButton;
+        [Tooltip("Swipeable track cards (built by Sign Racers > Add Track Cards To Track Panel). When set, they replace the button list.")]
+        [SerializeField] private SoloTrackCards trackCards;
+
+        [Header("Solo prompt mode (built by Sign Racers > Add Mode Cards To Menu)")]
+        [Tooltip("The 'How do you want to play?' screen: Sign to Race / Tap to Race / Hybrid.")]
+        [SerializeField] private GameObject modePanel;
+        [SerializeField] private PromptModeCards modeCards;
+        [SerializeField] private Button modeBackButton;
+
         private List<string> allSigns = new List<string>();
         private readonly List<string> selected = new List<string>();
-        private readonly Dictionary<string, Button> wordButtons = new Dictionary<string, Button>();
-        private readonly Dictionary<string, Sprite> normalSprites = new Dictionary<string, Sprite>();
+        private readonly List<string> shownChosen = new List<string>(); // the words the list currently shows as picked
+        private bool choosingRoomMode;   // the mode cards are open to pick the mode of a room being created (Multiplayer > Create), not for Solo
 
         private int Required => Mathf.Min(GameSession.SignsPerGame, allSigns.Count);
 
         private void Start()
         {
             allSigns = SignLibrary.Load();
-            BuildWordList();
+            signList.SetWords(allSigns);
+            signList.WordTapped += Toggle;
 
             // The picker always starts empty (0 picked); last picks are not restored.
 
@@ -91,22 +104,24 @@ namespace SignRacers.UI
                 RefreshName();
                 nameButton.onClick.AddListener(() => { PlayerNames.Roll(); RefreshName(); });
             }
-            soloButton.onClick.AddListener(() => Show(pickerPanel));
+            BuildTrackList();
+            if (trackBackButton != null) trackBackButton.onClick.AddListener(() => Show(HasModeChoice ? modePanel : homePanel));
+            if (modeBackButton != null) modeBackButton.onClick.AddListener(() => Show(choosingRoomMode ? multiplayerPanel : homePanel));
+            if (modeCards != null) modeCards.Chosen += () => { if (choosingRoomMode) CreateRoom(); else Show(AfterMode); };
+            soloButton.onClick.AddListener(() => { choosingRoomMode = false; Show(HasModeChoice ? modePanel : AfterMode); });
             multiplayerButton.onClick.AddListener(() => Show(multiplayerPanel));
 
             // Word picker
-            backButton.onClick.AddListener(() => Show(homePanel));
+            backButton.onClick.AddListener(() => Show(HasTrackChoice ? trackPanel : HasModeChoice ? modePanel : homePanel));
             randomButton.onClick.AddListener(FillRandom);
             startButton.onClick.AddListener(StartSolo);
-            searchField.onValueChanged.AddListener(_ => ApplyFilter());
-            SetupChips();
 
             // Multiplayer
             if (quickPlayButton != null) quickPlayButton.onClick.AddListener(QuickPlay);
             if (browseButton != null) browseButton.onClick.AddListener(() => Show(browsePanel));
             if (browseBackButton != null) browseBackButton.onClick.AddListener(() => Show(multiplayerPanel));
             if (browser != null) browser.JoinRequested += OnBrowseJoin;
-            createButton.onClick.AddListener(CreateRoom);
+            createButton.onClick.AddListener(() => { choosingRoomMode = HasModeChoice; if (choosingRoomMode) Show(modePanel); else CreateRoom(); });
             joinButton.onClick.AddListener(() => { ClearJoinForm(); Show(joinPanel); });
             multiplayerBackButton.onClick.AddListener(() => Show(homePanel));
 
@@ -134,6 +149,9 @@ namespace SignRacers.UI
             if (label != null) label.text = PlayerNames.Get() + "  (tap to change)";
         }
 
+        /// <summary>True while the home screen (Solo / Multiplayer) is showing. The Settings button uses it.</summary>
+        public bool IsHomeShown => homePanel != null && homePanel.activeSelf;
+
         private void Show(GameObject panel)
         {
             homePanel.SetActive(panel == homePanel);
@@ -141,29 +159,52 @@ namespace SignRacers.UI
             multiplayerPanel.SetActive(panel == multiplayerPanel);
             joinPanel.SetActive(panel == joinPanel);
             if (browsePanel != null) browsePanel.SetActive(panel == browsePanel);
+            if (trackPanel != null) trackPanel.SetActive(panel == trackPanel);
+            if (modePanel != null) modePanel.SetActive(panel == modePanel);
+        }
+
+        /// <summary>True when the mode screen exists (Sign / Tap / Hybrid choice).</summary>
+        private bool HasModeChoice => modePanel != null && modeCards != null;
+
+        /// <summary>The screen after the mode choice: the track cards if there is a track choice, otherwise the word picker.</summary>
+        private GameObject AfterMode => HasTrackChoice ? trackPanel : pickerPanel;
+
+        // ---------------- Solo track choice ----------------
+
+        /// <summary>True when there is a track screen and more than one track to choose from. Otherwise Solo goes straight to the words.</summary>
+        private bool HasTrackChoice => trackPanel != null && (trackCards != null || trackButtonTemplate != null) && TrackCatalog.Count > 1;
+
+        private void BuildTrackList()
+        {
+            SoloTrackChoice.TrackId = TrackCatalog.Wrap(SoloTrackChoice.TrackId);
+            if (trackCards != null)
+            {
+                trackCards.Chosen += () => Show(pickerPanel);
+                return;
+            }
+            if (trackButtonTemplate == null) return;
+            trackButtonTemplate.gameObject.SetActive(false);
+
+            SoloTrackChoice.TrackId = TrackCatalog.Wrap(SoloTrackChoice.TrackId);
+            for (int i = 0; i < TrackCatalog.Count; i++)
+            {
+                Button button = Instantiate(trackButtonTemplate, trackListContent != null ? trackListContent : trackButtonTemplate.transform.parent);
+                button.gameObject.SetActive(true);
+                button.name = "Track_" + TrackCatalog.DisplayName(i);
+
+                var label = button.GetComponentInChildren<TMP_Text>(true);
+                if (label != null) label.text = TrackCatalog.DisplayName(i);
+
+                int id = i;
+                button.onClick.AddListener(() =>
+                {
+                    SoloTrackChoice.TrackId = id;
+                    Show(pickerPanel);
+                });
+            }
         }
 
         // ---------------- Solo word picker ----------------
-
-        private void BuildWordList()
-        {
-            wordButtonTemplate.gameObject.SetActive(false);
-
-            foreach (string word in allSigns)
-            {
-                Button button = Instantiate(wordButtonTemplate, listContent);
-                button.gameObject.SetActive(true);
-                button.name = "Word_" + word;
-
-                var label = button.GetComponentInChildren<TMP_Text>(true);
-                if (label != null) label.text = SignLibrary.Display(word);
-
-                string captured = word;
-                button.onClick.AddListener(() => Toggle(captured));
-                wordButtons[word] = button;
-                if (button.targetGraphic is Image image) normalSprites[word] = image.sprite;
-            }
-        }
 
         private void Toggle(string word)
         {
@@ -184,78 +225,15 @@ namespace SignRacers.UI
             Refresh();
         }
 
-        private string activeCategory = ""; // "" = All
-
-        private void SetupChips()
-        {
-            if (filterChips == null) return;
-            for (int i = 0; i < filterChips.Length; i++)
-            {
-                var chip = filterChips[i];
-                if (chip == null) continue;
-                string category = i == 0 ? "" : chip.GetComponentInChildren<TMP_Text>(true).text;
-                chip.onClick.AddListener(() => { activeCategory = category; RefreshChips(); ApplyFilter(); });
-            }
-            RefreshChips();
-        }
-
-        private void RefreshChips()
-        {
-            if (filterChips == null) return;
-            var skin = UiSkin.Resolve();
-            for (int i = 0; i < filterChips.Length; i++)
-            {
-                var chip = filterChips[i];
-                if (chip == null) continue;
-                string category = i == 0 ? "" : chip.GetComponentInChildren<TMP_Text>(true).text;
-                bool on = category == activeCategory;
-                var image = chip.targetGraphic as Image;
-                if (image != null)
-                {
-                    if (on && skin.rowChosen != null) image.sprite = skin.rowChosen;
-                    else if (!on && skin.row != null) image.sprite = skin.row;
-                    image.color = on ? skin.RowChosenColor : skin.RowColor;
-                }
-                var label = chip.GetComponentInChildren<TMP_Text>(true);
-                if (label != null) label.color = on ? Color.white : skin.textColor;
-            }
-        }
-
-        /// <summary>Shows only the words that match the search text AND the chosen category chip.</summary>
-        private void ApplyFilter()
-        {
-            string query = searchField.text.Trim().ToLowerInvariant();
-            foreach (var pair in wordButtons)
-            {
-                bool matchesText = query.Length == 0 || pair.Key.Contains(query);
-                bool matchesCategory = activeCategory.Length == 0 || SignCategories.Of(pair.Key) == activeCategory;
-                pair.Value.gameObject.SetActive(matchesText && matchesCategory);
-            }
-        }
-
         private void Refresh()
         {
-            var skin = UiSkin.Resolve();
-            foreach (var pair in wordButtons)
-            {
-                bool chosen = selected.Contains(pair.Key);
-                var image = pair.Value.targetGraphic as Image;
-                if (image != null && skin.rowChosen != null)
-                {
-                    // Styled picker (Kenney skin): a picked word swaps to the blue row, like the voting screen.
-                    if (chosen) image.sprite = skin.rowChosen;
-                    else if (normalSprites.TryGetValue(pair.Key, out var normal)) image.sprite = normal;
-                    image.color = chosen ? skin.RowChosenColor : skin.RowColor;
-                    var rowLabel = pair.Value.GetComponentInChildren<TMP_Text>(true);
-                    if (rowLabel != null) rowLabel.color = chosen ? Color.white : skin.textColor;
-                }
-                else
-                {
-                    pair.Value.targetGraphic.color = chosen ? selectedColor : normalColor;
-                }
-            }
+            // Only the words whose picked state changed are touched.
+            foreach (string word in shownChosen) if (!selected.Contains(word)) signList.SetChosen(word, false);
+            foreach (string word in selected) signList.SetChosen(word, true);
+            shownChosen.Clear();
+            shownChosen.AddRange(selected);
 
-            RefreshTray(skin);
+            RefreshTray(UiSkin.Resolve());
             if (counterText != null) counterText.text = $"{selected.Count} / {Required} picked";
             startButton.interactable = Required > 0 && selected.Count == Required;
         }
@@ -368,6 +346,10 @@ namespace SignRacers.UI
 
         private void LaunchRace()
         {
+            // An online room's mode is the host's pick from Create Game. Quick Play and Join do not choose (a Quick Play room that this player starts is Sign);
+            // a joiner's own value is replaced by the room's as soon as the RaceManager tells it (PromptModeChoice.Apply).
+            if (GameSession.Mode != SessionMode.Solo && !(GameSession.IsCreatingRoom && choosingRoomMode)) PromptModeChoice.Mode = PromptMode.Sign;
+            PromptModeChoice.Known = GameSession.Mode == SessionMode.Solo;
             GameSession.StartedFromMenu = true;
             SceneManager.LoadScene(raceSceneName);
         }
