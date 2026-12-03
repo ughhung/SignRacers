@@ -9,7 +9,7 @@ namespace SignRacers.Signs
     /// Menu: camera stays OFF until a screen asks for it.
     /// Race: tick Always On and set Dock Slot to the HUD's CameraArea; the camera preview is moved into that slot and never switches off.
     /// (Except in Tap mode, where the player never signs, and in an online room whose mode is not known yet: the camera stays off, see ApplyMode.)
-    /// The reference video can be borrowed by a screen: PlayVideoIn puts it into a slot, StopVideo gives it back.
+    /// The reference video can be borrowed by a screen: PlayVideoIn puts it into a slot (filling it, cropping the sides or top and bottom), StopVideo gives it back.
     /// </summary>
     public class SignToolkit : MonoBehaviour
     {
@@ -17,8 +17,10 @@ namespace SignRacers.Signs
         [SerializeField] private GameObject cameraRoot;
         [Tooltip("Race scene: keep the camera on and ignore requests to switch it off.")]
         [SerializeField] private bool alwaysOn;
-        [Tooltip("Race scene: the HUD camera box (RaceHudCanvas > SafeArea > MapBox > CameraArea). The camera preview moves into it.")]
+        [Tooltip("Race scene: the HUD camera box (RaceHudCanvas > SafeArea > CameraArea). The camera preview moves into it.")]
         [SerializeField] private RectTransform dockSlot;
+        /// <summary>Where the Tap video is cropped around: X 0 = left edge, 1 = right edge; Y 0 = bottom, 1 = top. 0.5, 0.5 is the middle. Change the numbers here.</summary>
+        private static readonly Vector2 CropCenter = new Vector2(0.5f, 0.5f);
 
         /// <summary>The toolkit of the current scene (one per scene).</summary>
         public static SignToolkit Instance { get; private set; }
@@ -95,7 +97,28 @@ namespace SignRacers.Signs
             var key = new Vector3(slot.rect.width, slot.rect.height, image != null && image.texture != null ? image.texture.width : 0f);
             if (key == fitKey) return;
             fitKey = key;
-            FitVideoInto(rect, slot);
+            FillVideoInto(image, slot);
+        }
+
+        /// <summary>Stretches the clip over the whole box and crops the picture to the box's shape, around CropCenter: never squashed, no bars.</summary>
+        private void FillVideoInto(RawImage image, RectTransform box)
+        {
+            var clip = (RectTransform)image.transform;
+            var fitter = clip.GetComponent<AspectRatioFitter>();
+            if (fitter != null) fitter.enabled = false;
+
+            clip.anchorMin = Vector2.zero;
+            clip.anchorMax = Vector2.one;
+            clip.offsetMin = clip.offsetMax = Vector2.zero;
+            clip.localScale = Vector3.one;
+
+            float clipAspect = 16f / 9f;
+            if (image.texture != null && image.texture.height > 0) clipAspect = (float)image.texture.width / image.texture.height;
+            float boxAspect = box.rect.width / box.rect.height;
+
+            float keepX = Mathf.Min(1f, boxAspect / clipAspect);   // the share of the clip's width that stays visible
+            float keepY = Mathf.Min(1f, clipAspect / boxAspect);   // the share of its height that stays visible
+            image.uvRect = new Rect(Mathf.Clamp(CropCenter.x - keepX * 0.5f, 0f, 1f - keepX), Mathf.Clamp(CropCenter.y - keepY * 0.5f, 0f, 1f - keepY), keepX, keepY);
         }
 
         /// <summary>Stops the clip and hands the player back to the toolkit, if this slot still holds it.</summary>
@@ -103,6 +126,7 @@ namespace SignRacers.Signs
         {
             if (Video == null) return;
             if (Video.gameObject.activeSelf) { Video.Stop(); Video.gameObject.SetActive(false); }
+            Video.GetComponent<RawImage>().uvRect = new Rect(0f, 0f, 1f, 1f);   // the other screens show the whole picture
             if (videoHome != null && Video.transform.parent == slot) Video.transform.SetParent(videoHome, false);
         }
 

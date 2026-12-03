@@ -8,10 +8,10 @@ using UnityEngine.UI;
 namespace SignRacers.UI
 {
     /// <summary>
-    /// The signing screen on the Race HUD prefab. When you tap a power-up the top-left box grows
-    /// and crossfades from the map into your camera, and the word you must sign appears in the
+    /// The signing screen on the Race HUD prefab. When you tap a power-up a separate camera box grows out of the map box's corner
+    /// and fades in over the map, and the word you must sign appears in the
     /// middle, grayed out, with a timer bar under it. A correct sign fills the word with color;
-    /// a wrong one (or a timeout) shakes it red. The box then shrinks back to the map.
+    /// a wrong one (or a timeout) shakes it red. The camera box then shrinks back to the map.
     /// Tap prompts (see PromptMode) look different: a separate video box (TapVideoBox) grows out of the map the same way and plays a video
     /// of the hidden sign, the panel asks "WHICH SIGN?", and one button per word appears under it. The right button turns green, a wrong tap
     /// turns red, and the panel then shows the real word. The camera is not used.
@@ -25,12 +25,13 @@ namespace SignRacers.UI
         private const float FlashSeconds = 0.5f;        // colored flash over the camera
 
 
-        [Header("Camera box (top left)")]
+        [Header("Map and camera box (top left)")]
+        [Tooltip("The map box. It never changes size; the camera box and the Tap video box grow out of its corner.")]
         [SerializeField] private RectTransform box;
         [SerializeField] private CanvasGroup mapContent;
+        [Tooltip("The camera box: a separate object next to the map box (not inside it). Move and resize it by hand; it grows to the size you give it in the prefab.")]
         [SerializeField] private CanvasGroup cameraArea;
         [SerializeField] private Image cameraFlash;
-        [SerializeField] private Vector2 cameraBoxSize = new Vector2(520f, 600f);
 
         [SerializeField] private float transitionSeconds = 0.25f;
 
@@ -65,6 +66,8 @@ namespace SignRacers.UI
         private Vector2 mapSize;
         private float cameraT;
         private float tapT;           // the same 0..1 animation for the Tap video box
+        private RectTransform cameraRect;
+        private Vector2 cameraTargetSize; // the size you gave the camera box in the prefab: where its grow animation ends
         private RectTransform tapRect;
         private Vector2 tapTargetSize; // the size you gave TapVideoBox in the prefab: where its grow animation ends
         private string shownWord = "";
@@ -83,7 +86,13 @@ namespace SignRacers.UI
         private void Awake()
         {
             if (box != null) mapSize = box.sizeDelta;
-            if (cameraArea != null) cameraArea.blocksRaycasts = false;
+            if (cameraArea != null)
+            {
+                cameraRect = (RectTransform)cameraArea.transform;
+                cameraTargetSize = cameraRect.sizeDelta;   // the box grows from the map's size to this
+                cameraRect.sizeDelta = mapSize;
+                cameraArea.blocksRaycasts = false;
+            }
             if (tapVideoBox != null)
             {
                 tapRect = (RectTransform)tapVideoBox.transform;
@@ -234,9 +243,12 @@ namespace SignRacers.UI
             float e = Mathf.SmoothStep(0f, 1f, cameraT);
             float t = Mathf.SmoothStep(0f, 1f, tapT);
 
-            box.sizeDelta = Vector2.Lerp(mapSize, cameraBoxSize, e);
             if (mapContent != null) mapContent.alpha = 1f - Mathf.Clamp01(Mathf.Max(e, t) * 2f);   // the map fades out first...
-            if (cameraArea != null) cameraArea.alpha = Mathf.Clamp01(e * 2f - 1f);                  // ...then the camera fades in
+            if (cameraArea != null)
+            {
+                cameraRect.sizeDelta = Vector2.Lerp(mapSize, cameraTargetSize, e);                  // ...the camera box grows from the map's size
+                cameraArea.alpha = Mathf.Clamp01(e * 2f - 1f);                                      // ...and fades in
+            }
             if (tapVideoBox != null)
             {
                 tapRect.sizeDelta = Vector2.Lerp(mapSize, tapTargetSize, t);                        // ...or the video box grows from the map's size
