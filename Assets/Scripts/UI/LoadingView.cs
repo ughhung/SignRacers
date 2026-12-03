@@ -1,5 +1,6 @@
 using SignRacers.Core;
 using SignRacers.Race;
+using SignRacers.Track;
 using TMPro;
 using UnityEngine;
 
@@ -8,7 +9,7 @@ namespace SignRacers.UI
     /// <summary>
     /// A solid cover shown while the Game scene gets ready: connecting to the room (online), starting the
     /// race manager, and loading the track. It fades out once the race manager exists and the track is loaded,
-    /// so the player never sees the bare track. Also covers a track change in the lobby.
+    /// so the player never sees the bare track. A track change in the lobby is not covered: the old track stays until the new one is ready.
     /// Build the prefab with Sign Racers > Build Loading Prefab.
     /// </summary>
     public class LoadingView : MonoBehaviour
@@ -29,7 +30,8 @@ namespace SignRacers.UI
         {
             var race = RaceManager.Instance;
             bool leaving = GameBootstrap.IsLeaving;
-            bool loading = leaving || race == null || !race.TrackReady;
+            // In the lobby a track change keeps the old track on screen until the new one is ready, so only the very first load needs the cover.
+            bool loading = leaving || race == null || TrackLoader.LoadedName == null || (!race.TrackReady && race.State != RaceState.Lobby);
 
             if (group != null)
             {
@@ -55,3 +57,4 @@ namespace SignRacers.UI
         }
     }
 }
+

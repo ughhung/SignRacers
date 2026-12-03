@@ -8,73 +8,80 @@ using UnityEngine.UI;
 namespace SignRacers.UI
 {
     /// <summary>
-    /// The Solo "Choose a track" screen: swipeable track cards, the same as the host sees in the online lobby.
-    /// Swipe (or tap the arrows) to look through the tracks, tap CHOOSE or the card to go on to the words.
-    /// The track you land on is kept in SoloTrackChoice. Built by Sign Racers > Add Track Cards To Track Panel.
+    /// The Solo "Pick a track" screen as a list of rows like the game mode screen: one row (small picture on the left, name on the right) per track in the TrackCatalog.
+    /// Tap a row to choose it (it takes the chosen look), then tap CHOOSE to go on. The track is kept in SoloTrackChoice.
+    /// The rows are made from a hidden template when the screen first opens, so a track added to the TrackCatalog gets its row by itself;
+    /// the list scrolls when there are more rows than fit. Built by Sign Racers > Use Track Rows In Menu.
+    /// The template's parts are found by name (PictureBox/Picture and Name), so keep those names if you edit the template.
     /// Optional pictures: a Sprite named exactly like the track scene (for example Track_Hand) in Assets/Resources/TrackThumbs/.
     /// </summary>
     public class SoloTrackCards : MonoBehaviour
     {
-        [SerializeField] private SwipePager pager;
-        [SerializeField] private TMP_Text[] cardNames = new TMP_Text[0];
-        [SerializeField] private Image[] cardPreviews = new Image[0];
-        [SerializeField] private Button[] cardButtons = new Button[0];
-        [SerializeField] private Button previousButton;
-        [SerializeField] private Button nextButton;
+        [Tooltip("The scroll view's content: a Vertical Layout Group the rows are added to.")]
+        [SerializeField] private RectTransform listContent;
+        [Tooltip("A hidden row copied once per track. Its Image is the frame; inside it are PictureBox/Picture and Name (the name text).")]
+        [SerializeField] private Button rowTemplate;
         [SerializeField] private Button chooseButton;
 
-        /// <summary>Raised when the player is happy with the track (CHOOSE or a tap on the card).</summary>
+        /// <summary>Raised when the player taps CHOOSE.</summary>
         public event Action Chosen;
 
-        private bool filled;
+        private Image[] frames;   // each row's frame and name, recoloured when chosen
+        private TMP_Text[] names;
 
         private void Awake()
         {
-            if (previousButton != null) previousButton.onClick.AddListener(() => pager.Previous());
-            if (nextButton != null) nextButton.onClick.AddListener(() => pager.Next());
-            if (chooseButton != null) chooseButton.onClick.AddListener(() => Chosen?.Invoke());
-            foreach (var card in cardButtons)
-                if (card != null) card.onClick.AddListener(() => Chosen?.Invoke());
+            chooseButton.onClick.AddListener(() => Chosen?.Invoke());
+            rowTemplate.gameObject.SetActive(false);
         }
 
         // Runs every time the screen is shown, so it opens on the track chosen last time.
         private void OnEnable()
         {
-            if (pager == null) return;
-            if (!filled) Fill();
-            pager.PageChanged += OnPage;
-            pager.GoTo(SoloTrackChoice.TrackId, true);
-            OnPage(pager.Page);
+            if (frames == null) Build();
+            Select(SoloTrackChoice.TrackId);
         }
 
-        private void OnDisable()
+        private void Build()
         {
-            if (pager != null) pager.PageChanged -= OnPage;
-        }
-
-        private void OnPage(int page)
-        {
-            SoloTrackChoice.TrackId = page;
-            if (previousButton != null) previousButton.interactable = page > 0;
-            if (nextButton != null) nextButton.interactable = page < pager.Count - 1;
-        }
-
-        private void Fill()
-        {
-            int count = Mathf.Min(TrackCatalog.Count, cardNames.Length);
-            for (int i = 0; i < count; i++)
+            frames = new Image[TrackCatalog.Count];
+            names = new TMP_Text[TrackCatalog.Count];
+            for (int i = 0; i < frames.Length; i++)
             {
-                if (cardNames[i] != null) cardNames[i].text = TrackCatalog.DisplayName(i);
+                var row = Instantiate(rowTemplate, listContent);
+                row.gameObject.SetActive(true);
+                frames[i] = (Image)row.targetGraphic;
+                names[i] = row.transform.Find("Name").GetComponent<TMP_Text>();
+                names[i].text = TrackCatalog.DisplayName(i);
+
                 var thumb = Resources.Load<Sprite>("TrackThumbs/" + TrackCatalog.SceneName(i));
-                if (thumb != null && i < cardPreviews.Length && cardPreviews[i] != null)
+                if (thumb != null)
                 {
-                    cardPreviews[i].sprite = thumb;
-                    cardPreviews[i].color = Color.white;
-                    cardPreviews[i].preserveAspect = false;
+                    var picture = row.transform.Find("PictureBox/Picture").GetComponent<Image>();
+                    picture.sprite = thumb;
+                    picture.color = Color.white;
+                    picture.GetComponent<AspectRatioFitter>().aspectRatio = thumb.rect.width / thumb.rect.height;   // fills the box and crops, never stretches
                 }
+
+                int id = i;
+                row.onClick.AddListener(() => Select(id));
             }
-            pager.SetCount(count);
-            filled = true;
+        }
+
+        private void Select(int id)
+        {
+            id = TrackCatalog.Wrap(id);
+            SoloTrackChoice.TrackId = id;
+
+            var skin = UiSkin.Resolve();
+            for (int i = 0; i < frames.Length; i++)
+            {
+                bool on = i == id;
+                var sprite = on && skin.rowChosen != null ? skin.rowChosen : skin.row;
+                if (sprite != null) frames[i].sprite = sprite;
+                frames[i].color = on ? skin.RowChosenColor : skin.RowColor;
+                names[i].color = on ? Color.white : skin.textColor;
+            }
         }
     }
 }

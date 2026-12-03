@@ -151,8 +151,12 @@ namespace SignRacers.UI
         {
             if (signs == null) return;
 
+            // The CHECK state only exists for Sign prompts (check the camera early). A Tap prompt is answered with the word buttons,
+            // so its power-up button keeps its normal look (greyed out, as for any busy button) until the prompt ends.
+            bool checking = signs.IsSigning && signs.Kind == PromptKind.Sign;
+
             // BOOST
-            bool boostActive = signs.IsSigning && signs.PendingAction == PowerupAction.Boost;
+            bool boostActive = checking && signs.PendingAction == PowerupAction.Boost;
             float cooldown = signs.BoostCooldownLeft;
             if (cooldown <= 0.001f) boostCooldownTotal = 1.5f;
             boostCooldownTotal = Mathf.Max(boostCooldownTotal, cooldown);
@@ -165,7 +169,7 @@ namespace SignRacers.UI
             for (int slot = 0; slot < items.Length; slot++)
             {
                 ItemType item = kart.GetItem(slot);
-                bool active = signs.IsSigning && signs.PendingAction == PowerupAction.Item && signs.PendingSlot == slot;
+                bool active = checking && signs.PendingAction == PowerupAction.Item && signs.PendingSlot == slot;
                 string label = active ? "CHECK" : item == ItemType.None ? "" : ItemLabel(item); // empty slot: no text
                 Color color = active ? CheckColor : item == ItemType.None ? EmptyColor : ItemColor;
                 SetButton(items[slot], label, color, active || signs.CanStartItem(slot), 0f, active ? null : Art.For(item));

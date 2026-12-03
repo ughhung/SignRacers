@@ -11,38 +11,40 @@ namespace SignRacers.UI
 {
     /// <summary>
     /// The online lobby screen, on a prefab (LobbyCanvas). Shows while the room is in the Lobby state:
-    /// the room code (tap it to copy), who has joined, the track as swipeable cards, and START (host only) and LEAVE.
-    /// Private room: only the host can change the track; everyone else sees the card follow the host.
-    /// Quick Play (public) room: there is no code and no START. Everyone swipes to VOTE for a track (votes shown on the
-    /// cards), and the room starts by itself on a timer once enough players are in.
+    /// a room card (the code, tap it to copy, and the four player slots), the maps as a list of rows, and START (host only) and LEAVE.
+    /// Private room: only the host can pick the map (tap a row); everyone else sees the highlighted row follow the host.
+    /// Quick Play (public) room: there is no code and no START. Everyone taps a row to VOTE (votes are shown on the rows),
+    /// and the room starts by itself on a timer once enough players are in.
     /// Build the prefab with Sign Racers > Build Lobby Prefab.
-    /// Optional track pictures: put a Sprite named exactly like the track scene (e.g. Track_Hand) in Assets/Resources/TrackThumbs/.
+    /// Optional map pictures: put a Sprite named exactly like the track scene (e.g. Track_Hand) in Assets/Resources/TrackThumbs/.
     /// </summary>
     public class LobbyView : MonoBehaviour
     {
+        private static readonly Color[] AvatarColors =
+        {
+            new Color(0.88f, 0.38f, 0.31f), new Color(0.17f, 0.47f, 0.72f), new Color(0.89f, 0.61f, 0.18f), new Color(0.35f, 0.64f, 0.38f),
+        };
+
         [SerializeField] private CanvasGroup group;
+        [SerializeField] private TMP_Text codeLabel;
         [SerializeField] private TMP_Text codeText;
+        [SerializeField] private Button copyButton;
         [SerializeField] private Button visibilityButton;
         [SerializeField] private TMP_Text visibilityLabel;
-        [SerializeField] private Button copyButton;
-        [SerializeField] private TMP_Text copyHint;
-        [SerializeField] private TMP_Text playersHeader;
-        [SerializeField] private TMP_Text[] playerTexts = new TMP_Text[4];
-        [Tooltip("Optional: the row behind each player name, shown and hidden together with the name.")]
-        [SerializeField] private GameObject[] playerRows = new GameObject[4];
 
-        [Header("Track cards")]
-        [SerializeField] private SwipePager trackPager;
-        [SerializeField] private TMP_Text[] trackCardNames = new TMP_Text[0];
-        [SerializeField] private Image[] trackCardPreviews = new Image[0];
-        [SerializeField] private TMP_Text[] trackCardVotes = new TMP_Text[0];
-        [SerializeField] private Button[] trackCardButtons = new Button[0];
-        [SerializeField] private Image[] trackCardFrames = new Image[0];
-        [SerializeField] private Sprite frameNormal;
-        [SerializeField] private Sprite frameVoted;   // the card I voted for (Quick Play)
-        [SerializeField] private TMP_Text trackLabelText;
-        [SerializeField] private Button prevTrackButton;
-        [SerializeField] private Button nextTrackButton;
+        [Header("Players (four slots)")]
+        [SerializeField] private Image[] playerRows = new Image[4];
+        [SerializeField] private Image[] playerAvatars = new Image[4];
+        [SerializeField] private TMP_Text[] playerInitials = new TMP_Text[4];
+        [SerializeField] private TMP_Text[] playerNames = new TMP_Text[4];
+        [SerializeField] private GameObject[] playerHostTags = new GameObject[4];
+
+        [Header("Maps")]
+        [SerializeField] private TMP_Text mapLabel;
+        [Tooltip("The scroll view's content: a Vertical Layout Group the map rows are added to.")]
+        [SerializeField] private RectTransform listContent;
+        [Tooltip("A hidden row copied once per track. Its Image is the frame; inside it are PictureBox/Picture, Name, Sub and Check.")]
+        [SerializeField] private Button rowTemplate;
 
         [SerializeField] private TMP_Text statusText;
         [SerializeField] private Button startButton;
@@ -50,87 +52,37 @@ namespace SignRacers.UI
 
         private float copiedAt = -100f;
         private readonly List<KartPathFollower> karts = new List<KartPathFollower>();
-        private int seenTrackId = -1;
-        private bool synced;
-        private bool cardsFilled;
-        private bool browsed;      // Quick Play: I swiped or voted, so the card stops following the room's leading track
-        private bool ignorePage;   // true while the code itself moves the pager (that must not count as a vote)
-        private int[] voteCounts = new int[0];
-        private int[] shownVotes = new int[0];
+        private Image[] frames;
+        private TMP_Text[] subs;
+        private GameObject[] checks;
+        private TMP_Text[][] rowTexts;   // every text on each row, white on the chosen row
+        private int[] voteCounts;
 
         private void Awake()
         {
             RaceHudView.EnsureEventSystem();
-            if (copyButton != null) copyButton.onClick.AddListener(() =>
+            copyButton.onClick.AddListener(() =>
             {
                 GUIUtility.systemCopyBuffer = GameSession.RoomCode;
                 copiedAt = Time.time;
             });
-            if (visibilityButton != null) visibilityButton.onClick.AddListener(() =>
+            visibilityButton.onClick.AddListener(() =>
             {
                 var r = RaceManager.Instance;
                 if (r != null) r.SetOpenToPublic(!r.OpenToPublic);
             });
-            if (trackPager != null) trackPager.PageChanged += OnTrackPage;
-            for (int i = 0; i < trackCardButtons.Length; i++)
-            {
-                int card = i;
-                if (trackCardButtons[i] != null) trackCardButtons[i].onClick.AddListener(() => OnCardTapped(card));
-            }
-            if (prevTrackButton != null) prevTrackButton.onClick.AddListener(() => trackPager?.Previous());
-            if (nextTrackButton != null) nextTrackButton.onClick.AddListener(() => trackPager?.Next());
-            if (startButton != null) startButton.onClick.AddListener(() => RaceManager.Instance?.StartFromLobby());
-            if (leaveButton != null) leaveButton.onClick.AddListener(() =>
+            startButton.onClick.AddListener(() => RaceManager.Instance?.StartFromLobby());
+            leaveButton.onClick.AddListener(() =>
             {
                 var bootstrap = FindFirstObjectByType<GameBootstrap>();
                 if (bootstrap != null) bootstrap.ReturnToMenu();
             });
+            rowTemplate.gameObject.SetActive(false);
             Show(false);
-        }
-
-        private void OnDestroy()
-        {
-            if (trackPager != null) trackPager.PageChanged -= OnTrackPage;
-        }
-
-        /// <summary>The host swiped (or tapped an arrow) to another card: tell the room.</summary>
-        private void OnTrackPage(int page)
-        {
-            if (ignorePage) return;
-            var race = RaceManager.Instance;
-            if (race == null) return;
-
-            if (race.IsPublicRoom)
-            {
-                browsed = true; // Quick Play: swiping only looks at the tracks. Tap a card to vote.
-                return;
-            }
-
-            if (!race.HasStateAuthority) return; // private room: everyone else just follows the host
-            race.ChangeTrack(page - race.TrackId);
-            seenTrackId = race.TrackId;
-        }
-
-        /// <summary>Quick Play: tapping a track card is my vote for that track.</summary>
-        private void OnCardTapped(int card)
-        {
-            var race = RaceManager.Instance;
-            if (race == null || !race.IsPublicRoom) return;
-            PlayerVote.Local?.SetTrackVote(card);
-            browsed = true;
-        }
-
-        private void SyncTo(int page, bool instant)
-        {
-            if (trackPager == null) return;
-            ignorePage = true;
-            trackPager.GoTo(page, instant);
-            ignorePage = false;
         }
 
         private void Show(bool visible)
         {
-            if (group == null) return;
             group.alpha = visible ? 1f : 0f;
             group.blocksRaycasts = visible;
             group.interactable = visible;
@@ -139,22 +91,46 @@ namespace SignRacers.UI
         private static int PlayerId(KartPathFollower kart) =>
             kart.Object != null && kart.Object.IsValid ? kart.Object.InputAuthority.PlayerId : 0;
 
-        private void FillCards()
+        // One row per track in the TrackCatalog, copied from the hidden template.
+        private void BuildRows()
         {
-            int count = Mathf.Min(TrackCatalog.Count, trackCardNames.Length);
+            int count = TrackCatalog.Count;
+            frames = new Image[count];
+            subs = new TMP_Text[count];
+            checks = new GameObject[count];
+            rowTexts = new TMP_Text[count][];
+            voteCounts = new int[count];
             for (int i = 0; i < count; i++)
             {
-                if (trackCardNames[i] != null) trackCardNames[i].text = TrackCatalog.DisplayName(i);
+                var row = Instantiate(rowTemplate, listContent);
+                row.gameObject.SetActive(true);
+                frames[i] = (Image)row.targetGraphic;
+                subs[i] = row.transform.Find("Sub").GetComponent<TMP_Text>();
+                checks[i] = row.transform.Find("Check").gameObject;
+                rowTexts[i] = row.GetComponentsInChildren<TMP_Text>(true);
+                row.transform.Find("Name").GetComponent<TMP_Text>().text = TrackCatalog.DisplayName(i);
+
                 var thumb = Resources.Load<Sprite>("TrackThumbs/" + TrackCatalog.SceneName(i));
-                if (thumb != null && i < trackCardPreviews.Length && trackCardPreviews[i] != null)
+                if (thumb != null)
                 {
-                    trackCardPreviews[i].sprite = thumb;
-                    trackCardPreviews[i].color = Color.white;
-                    trackCardPreviews[i].preserveAspect = false;
+                    var picture = row.transform.Find("PictureBox/Picture").GetComponent<Image>();
+                    picture.sprite = thumb;
+                    picture.color = Color.white;
+                    picture.GetComponent<AspectRatioFitter>().aspectRatio = thumb.rect.width / thumb.rect.height;   // fills the box and crops, never stretches
                 }
+
+                int id = i;
+                row.onClick.AddListener(() => OnRowTapped(id));
             }
-            if (trackPager != null) trackPager.SetCount(count);
-            cardsFilled = true;
+        }
+
+        /// <summary>Private room: the host picks the map. Quick Play: a tap is my vote for that map.</summary>
+        private void OnRowTapped(int id)
+        {
+            var race = RaceManager.Instance;
+            if (race == null) return;
+            if (race.IsPublicRoom) PlayerVote.Local?.SetTrackVote(id);
+            else if (race.HasStateAuthority) race.ChangeTrack(id - race.TrackId);
         }
 
         private void Update()
@@ -162,135 +138,92 @@ namespace SignRacers.UI
             var race = RaceManager.Instance;
             bool show = race != null && race.State == RaceState.Lobby && !race.IsSolo;
             Show(show);
-            if (!show) { synced = false; browsed = false; return; }
+            if (!show) return;
 
             bool host = race.HasStateAuthority;
-
             bool isPublic = race.IsPublicRoom;
-            if (codeText != null)
-                codeText.text = isPublic ? "PUBLIC" : Time.time - copiedAt < 2f ? "COPIED!" : GameSession.RoomCode;
-            if (copyButton != null) copyButton.interactable = !isPublic; // the code frame is the copy button
-            if (copyHint != null) copyHint.gameObject.SetActive(!isPublic);
-            if (visibilityButton != null)
-            {
-                // Host of a code room can open it to Quick Play players (or hide it again).
-                visibilityButton.gameObject.SetActive(host && !isPublic);
-                if (visibilityLabel != null) visibilityLabel.text = race.OpenToPublic ? "PUBLIC" : "PRIVATE";
-            }
 
+            codeLabel.text = isPublic ? "QUICK PLAY" : "ROOM CODE  -  TAP TO COPY";
+            codeText.text = isPublic ? "PUBLIC" : Time.time - copiedAt < 2f ? "COPIED!" : GameSession.RoomCode;
+            copyButton.interactable = !isPublic;
+            // Host of a code room can open it to Quick Play players (or hide it again).
+            visibilityButton.gameObject.SetActive(host && !isPublic);
+            visibilityLabel.text = race.OpenToPublic ? "PUBLIC" : "PRIVATE";
+
+            ShowPlayers(race);
+            ShowRows(race, isPublic);
+
+            startButton.gameObject.SetActive(host && !isPublic);
+            startButton.interactable = race.TrackReady;
+
+            string status;
+            if (!race.TrackReady) status = "loading track...";
+            else if (isPublic)
+                status = race.LobbyCountdownRunning
+                    ? $"Race starts in {Mathf.CeilToInt(race.LobbySecondsLeft)}..."
+                    : $"Waiting for players...  ({karts.Count}/{race.PublicMinPlayers})";
+            else status = host ? "" : "waiting for the host to start...";
+            if (statusText.text != status) statusText.text = status;
+        }
+
+        private void ShowPlayers(RaceManager race)
+        {
             karts.Clear();
             karts.AddRange(KartPathFollower.All);
             karts.Sort((a, b) => PlayerId(a).CompareTo(PlayerId(b)));
-            if (playersHeader != null) playersHeader.text = $"Players  ({karts.Count}/{GameSession.MaxPlayers})";
-            for (int i = 0; i < playerTexts.Length; i++)
+            var skin = UiSkin.Resolve();
+            for (int i = 0; i < playerNames.Length; i++)
             {
-                if (playerTexts[i] == null) continue;
                 bool used = i < karts.Count;
-                var row = i < playerRows.Length ? playerRows[i] : null;
-                if (row != null)
+                playerRows[i].color = !used ? new Color(1f, 1f, 1f, 0.45f) : karts[i].HasStateAuthority ? new Color(0.75f, 0.9f, 1f) : Color.white;   // my own row is tinted
+                playerAvatars[i].color = used ? AvatarColors[PlayerId(karts[i]) % AvatarColors.Length] : new Color(0.56f, 0.54f, 0.66f);
+                playerNames[i].color = used ? skin.textColor : new Color(0.56f, 0.54f, 0.66f);
+                if (!used)
                 {
-                    row.SetActive(used);
-                    var rowImage = row.GetComponent<Image>();
-                    if (rowImage != null && used)
-                        rowImage.color = karts[i].HasStateAuthority ? new Color(0.75f, 0.9f, 1f) : Color.white; // my own row is tinted
+                    playerNames[i].text = "Waiting...";
+                    playerInitials[i].text = "";
+                    playerHostTags[i].SetActive(false);
+                    continue;
                 }
-                playerTexts[i].gameObject.SetActive(used);
-                if (!used) continue;
                 string label = PlayerVote.NameOf(karts[i].Object.InputAuthority);
                 if (string.IsNullOrEmpty(label)) label = $"Player {PlayerId(karts[i])}";
-                // The host is whoever owns the race manager. (My own row is tinted, so it needs no "you".)
-                if (race.Object != null && race.Object.IsValid && karts[i].Object.InputAuthority == race.Object.StateAuthority)
-                    label += "  (host)";
-                playerTexts[i].text = label;
-            }
-
-            // Track cards. Private: the host swipes and everyone else follows. Quick Play: everyone swipes to vote.
-            if (!cardsFilled) FillCards();
-            if (trackPager != null)
-            {
-                bool canPick = trackPager.Count > 1 && (isPublic || host);
-                trackPager.Locked = !canPick;
-
-                if (!synced)
-                {
-                    SyncTo(race.TrackId, true);
-                    seenTrackId = race.TrackId;
-                    synced = true;
-                }
-                else if (race.TrackId != seenTrackId)
-                {
-                    // Private: follow the host. Quick Play: follow the leading track until I vote myself.
-                    if (!isPublic || !browsed) SyncTo(race.TrackId, false);
-                    seenTrackId = race.TrackId;
-                }
-
-                if (prevTrackButton != null)
-                {
-                    prevTrackButton.gameObject.SetActive(canPick);
-                    prevTrackButton.interactable = trackPager.Page > 0;
-                }
-                if (nextTrackButton != null)
-                {
-                    nextTrackButton.gameObject.SetActive(canPick);
-                    nextTrackButton.interactable = trackPager.Page < trackPager.Count - 1;
-                }
-
-                ShowTrackVotes(isPublic);
-            }
-            if (trackLabelText != null) trackLabelText.text = isPublic ? "TAP A TRACK TO VOTE" : "TRACK";
-
-            if (startButton != null)
-            {
-                startButton.gameObject.SetActive(host && !isPublic);
-                startButton.interactable = race.TrackReady;
-            }
-            if (leaveButton != null)
-            {
-                var rect = (RectTransform)leaveButton.transform;
-                rect.anchoredPosition = new Vector2(host && !isPublic ? -215f : 0f, rect.anchoredPosition.y);
-            }
-
-            if (statusText != null)
-            {
-                string status;
-                if (!race.TrackReady) status = "loading track...";
-                else if (isPublic)
-                    status = race.LobbyCountdownRunning
-                        ? $"Race starts in {Mathf.CeilToInt(race.LobbySecondsLeft)}..."
-                        : $"Waiting for players...  ({karts.Count}/{race.PublicMinPlayers})";
-                else status = host ? "" : "waiting for the host to start...";
-                if (statusText.text != status) statusText.text = status;
+                playerNames[i].text = label;
+                playerInitials[i].text = label.Substring(0, 1).ToUpperInvariant();
+                // The host is whoever owns the race manager.
+                playerHostTags[i].SetActive(race.Object != null && race.Object.IsValid && karts[i].Object.InputAuthority == race.Object.StateAuthority);
             }
         }
 
-        /// <summary>Quick Play: shows how many players voted for each track under its card.</summary>
-        private void ShowTrackVotes(bool isPublic)
+        private void ShowRows(RaceManager race, bool isPublic)
         {
-            int count = Mathf.Min(TrackCatalog.Count, trackCardVotes.Length);
-            if (voteCounts.Length != count) { voteCounts = new int[count]; shownVotes = new int[count]; for (int i = 0; i < count; i++) shownVotes[i] = -1; }
-            System.Array.Clear(voteCounts, 0, count);
+            if (frames == null) BuildRows();
+            mapLabel.text = isPublic ? "TAP A MAP TO VOTE" : "MAP";
+
+            System.Array.Clear(voteCounts, 0, voteCounts.Length);
             if (isPublic)
-            {
                 foreach (var vote in PlayerVote.All)
                 {
                     int track = vote.TrackVote - 1;
-                    if (track >= 0 && track < count) voteCounts[track]++;
+                    if (track >= 0 && track < voteCounts.Length) voteCounts[track]++;
                 }
-            }
             int mine = isPublic && PlayerVote.Local != null ? PlayerVote.Local.TrackVote - 1 : -1;
-            for (int i = 0; i < count; i++)
+            // Private: the host's pick. Quick Play: my own vote, or the leading map until I vote.
+            int chosen = mine >= 0 ? mine : race.TrackId;
+
+            var skin = UiSkin.Resolve();
+            for (int i = 0; i < frames.Length; i++)
             {
-                int key = voteCounts[i] * 2 + (i == mine ? 1 : 0);
-                if (key == shownVotes[i] || trackCardVotes[i] == null) continue;
-                shownVotes[i] = key;
-                string text = voteCounts[i] == 0 ? "" : voteCounts[i] == 1 ? "1 vote" : voteCounts[i] + " votes";
-                if (i == mine) text = text.Length == 0 ? "Your vote" : "Your vote  -  " + text;
-                trackCardVotes[i].text = text;
-                if (i < trackCardFrames.Length && trackCardFrames[i] != null)
-                {
-                    var sprite = i == mine && frameVoted != null ? frameVoted : frameNormal;
-                    if (sprite != null) trackCardFrames[i].sprite = sprite;
-                }
+                bool on = i == chosen;
+                var sprite = on && skin.rowChosen != null ? skin.rowChosen : skin.row;
+                if (sprite != null) frames[i].sprite = sprite;
+                frames[i].color = on ? skin.RowChosenColor : skin.RowColor;
+                checks[i].SetActive(on);
+                foreach (var text in rowTexts[i]) text.color = on ? Color.white : skin.textColor;
+
+                string sub = $"Track {i + 1} of {frames.Length}";
+                if (i == mine) sub = voteCounts[i] > 1 ? $"Your vote  -  {voteCounts[i]} votes" : "Your vote";
+                else if (voteCounts[i] > 0) sub = voteCounts[i] == 1 ? "1 vote" : voteCounts[i] + " votes";
+                if (subs[i].text != sub) subs[i].text = sub;
             }
         }
     }

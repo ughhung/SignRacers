@@ -53,3 +53,8 @@ MonoBehaviour:
     prefab: {fileID: 1121332665125564419, guid: 6a7837a4f28454aed947f7db56b1bdfb, type: 3}
     price: 10
     startsOwned: 0
+  - id: frog_cab
+    displayName: Frog Cab
+    prefab: {fileID: 1121332665125564419, guid: bdd4654092b424f75ba17c6632a6e914, type: 3}
+    price: 10
+    startsOwned: 0

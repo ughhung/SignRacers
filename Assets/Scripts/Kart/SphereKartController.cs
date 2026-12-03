@@ -125,6 +125,9 @@ namespace SignRacers.Kart
         /// <summary>How far below the ball's middle the model sits (negative).</summary>
         public float ModelHeightOffset => modelHeightOffset;
 
+        /// <summary>The layers that count as road (other karts' drawn copies use it to find the road under them).</summary>
+        public LayerMask GroundMask => groundMask;
+
         /// <summary>Like PlaceAt, but also remembers this as the start (used for falling-off-the-world respawns).</summary>
         public void PlaceAtStart(Vector3 position, float headingDegrees)
         {

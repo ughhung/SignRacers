@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: dba0c80d42e244ffba55e9f24609d018
+guid: d0249591a093f4fe7a4e0455efaf3ab7
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 5856981904466133357
-    second: battery_0
+      213: -5805699575359269037
+    second: slide_hangle_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -126,13 +126,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: battery_0
+      name: slide_hangle_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 256
-        height: 256
+        width: 48
+        height: 64
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -141,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: d61489fa20e284150800000000000000
-      internalID: 5856981904466133357
+      spriteID: 35713120ff20e6fa0800000000000000
+      internalID: -5805699575359269037
       vertices: []
       indices: 
       edges: []
@@ -161,7 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      battery_0: 5856981904466133357
+      slide_hangle_0: -5805699575359269037
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

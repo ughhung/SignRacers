@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: fbbedf82ca0f6408b91c450f0cedceae
+guid: b1b942a94a756499f80cb6f4343a225d
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -3031372642177419481
-    second: checkered-flag_0
+      213: 5148100824666493971
+    second: slide_horizontal_grey_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -126,13 +126,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: checkered-flag_0
+      name: slide_horizontal_grey_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 256
-        height: 256
+        width: 192
+        height: 32
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -141,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 7277d2194a66ee5d0800000000000000
-      internalID: -3031372642177419481
+      spriteID: 314542a9c6ab17740800000000000000
+      internalID: 5148100824666493971
       vertices: []
       indices: 
       edges: []
@@ -161,7 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      checkered-flag_0: -3031372642177419481
+      slide_horizontal_grey_0: 5148100824666493971
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

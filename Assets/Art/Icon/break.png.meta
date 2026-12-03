@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 33134ae4284354271b0e89ec14100cdb
+guid: 98f8c9533bd40449f8fc4ec024e40d16
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -8289632032792137795
-    second: hydraulic-car_0
+      213: -5650651337889624947
+    second: break_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -126,7 +126,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: hydraulic-car_0
+      name: break_0
       rect:
         serializedVersion: 2
         x: 0
@@ -141,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: dbfa9b6269f45fc80800000000000000
-      internalID: -8289632032792137795
+      spriteID: d8cc08feb8ad491b0800000000000000
+      internalID: -5650651337889624947
       vertices: []
       indices: 
       edges: []
@@ -161,7 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      hydraulic-car_0: -8289632032792137795
+      break_0: -5650651337889624947
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

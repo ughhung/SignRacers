@@ -10,13 +10,16 @@ namespace SignRacers.EditorTools
     /// <summary>
     /// One click: builds the online lobby screen as a prefab (Assets/Prefabs/UI/LobbyCanvas.prefab) and puts a copy
     /// in the open scene if there isn't one. Open the Game scene first. Sign Racers > Build Lobby Prefab.
+    /// Layout: LOBBY title, a room card (the code, then the four player slots), the maps as a list of rows, START and LEAVE.
+    /// Everything is laid out by layout groups, so you can resize a part in the prefab and the rest follows.
     /// Uses the same UiSkin as the voting screen (Kenney sprites, gold background, fonts).
     /// NOTE: running it again REPLACES the prefab, so hand edits to the prefab would be lost.
     /// </summary>
     public static class LobbyBuilder
     {
         private const string PrefabPath = "Assets/Prefabs/UI/LobbyCanvas.prefab";
-        private const int MaxTrackCards = 6;
+        private const float SideMargin = 60f, Gap = 24f;
+        private const float RowHeight = 200f, PictureWidth = 270f, Inset = 14f;   // one map row
 
         [MenuItem("Sign Racers/Build Lobby Prefab")]
         public static void Build()
@@ -30,13 +33,14 @@ namespace SignRacers.EditorTools
 
             RaceHudBuilder.EnsureFolder("Assets/Prefabs/UI");
             UiSkin skin = VotingBuilder.EnsureSkin();
-            Sprite panel = RaceHudBuilder.GetPanelSprite(); // plain fallback for any empty skin slot
+            Sprite plain = RaceHudBuilder.GetPanelSprite();   // plain fallback for any empty skin slot
+            Color grey = new Color(0.56f, 0.54f, 0.66f);
 
             var root = new GameObject("LobbyCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler),
                                       typeof(GraphicRaycaster), typeof(CanvasGroup));
             var canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 30; // in front of the race HUD and the results screen
+            canvas.sortingOrder = 30;   // in front of the race HUD and the results screen
             var scaler = root.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1080, 1920);
@@ -54,203 +58,203 @@ namespace SignRacers.EditorTools
             RaceHudBuilder.Stretch(safe);
             safe.gameObject.AddComponent<SafeArea>();
 
-            // ---------- room code ----------
+            // Everything below is stacked top to bottom by this layout group.
+            var panel = RaceHudBuilder.MakeRect("Panel", safe);
+            RaceHudBuilder.Stretch(panel);
+            var stack = panel.gameObject.AddComponent<VerticalLayoutGroup>();
+            stack.padding = new RectOffset((int)SideMargin, (int)SideMargin, 40, 50);
+            Stack(stack, Gap, TextAnchor.UpperCenter);
 
-            var codeFrame = RaceHudBuilder.MakeRect("CodeFrame", safe);
-            RaceHudBuilder.PinTop(codeFrame, -60, 800, 240);
-            var codeFrameImage = codeFrame.gameObject.AddComponent<Image>();
-            codeFrameImage.sprite = Pick(skin.frame, panel); codeFrameImage.type = Image.Type.Sliced;
-            codeFrameImage.color = skin.frame != null ? Color.white : new Color(1f, 1f, 1f, 0.15f);
-            codeFrameImage.raycastTarget = true; // the frame is the copy button: tap the code to copy it
-            var copy = codeFrame.gameObject.AddComponent<Button>();
-            copy.targetGraphic = codeFrameImage;
-            var code = RaceHudBuilder.MakeText("CodeText", codeFrame, "ABCDE", 170, TextAlignmentOptions.Center, Color.white);
+            var title = Label("Title", panel, "LOBBY", 96, TextAlignmentOptions.Center, skin.textColor, 120f);
+            title.fontStyle = FontStyles.Bold;
+
+            // ---------- room card: the code, then the four player slots ----------
+            var card = RaceHudBuilder.MakeRect("RoomCard", panel);
+            var cardImage = card.gameObject.AddComponent<Image>();
+            cardImage.sprite = VotingBuilder.Pick(skin.card, plain); cardImage.type = Image.Type.Sliced; cardImage.color = Color.white;
+            cardImage.raycastTarget = false;
+            var cardStack = card.gameObject.AddComponent<VerticalLayoutGroup>();
+            cardStack.padding = new RectOffset(28, 28, 24, 24);
+            Stack(cardStack, 10f, TextAnchor.UpperCenter);
+
+            // The code row is the copy button: tap anywhere on it to copy the code.
+            var codeRow = RaceHudBuilder.MakeRect("CodeRow", card);
+            Size(codeRow, height: 170f);
+            var codeRowImage = codeRow.gameObject.AddComponent<Image>();
+            codeRowImage.color = new Color(1f, 1f, 1f, 0f);   // see-through, but it still catches the tap
+            var copy = codeRow.gameObject.AddComponent<Button>();
+            copy.targetGraphic = codeRowImage;
+            copy.transition = Selectable.Transition.None;
+            var codeRowLayout = codeRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            Stack(codeRowLayout, 20f, TextAnchor.MiddleLeft);
+
+            var codeBlock = RaceHudBuilder.MakeRect("CodeBlock", codeRow);
+            Size(codeBlock, flexibleWidth: 1f);
+            var codeBlockStack = codeBlock.gameObject.AddComponent<VerticalLayoutGroup>();
+            Stack(codeBlockStack, 0f, TextAnchor.MiddleLeft);
+            var codeLabel = Label("CodeLabel", codeBlock, "ROOM CODE  -  TAP TO COPY", 30, TextAlignmentOptions.Left, grey, 40f);
+            var code = Label("CodeText", codeBlock, "ABCDE", 120, TextAlignmentOptions.Left, skin.textColor, 120f);
             code.fontStyle = FontStyles.Bold;
-            code.enableAutoSizing = true; code.fontSizeMin = 60; code.fontSizeMax = 170; // "COPIED!" is longer than a code
-            RaceHudBuilder.Stretch(code.rectTransform);
-
-            // "tap to copy" sits in the bottom right corner of the code frame.
-            var copyHint = RaceHudBuilder.MakeText("CopyHint", codeFrame, "tap to copy", 30, TextAlignmentOptions.BottomRight, Color.white);
-            RaceHudBuilder.Stretch(copyHint.rectTransform);
-            copyHint.rectTransform.offsetMin = new Vector2(20, 18);
-            copyHint.rectTransform.offsetMax = new Vector2(-30, -20);
-            copyHint.raycastTarget = false;
+            code.enableAutoSizing = true; code.fontSizeMin = 50; code.fontSizeMax = 120;   // "COPIED!" is longer than a code
 
             // Host only: PRIVATE (code only) / PUBLIC (Quick Play players can find the room too).
-            var visibility = LobbyBuilder.MakeButton("VisibilityButton", safe, Pick(skin.buttonSecondary, panel), skin.Tint(skin.buttonSecondary, skin.secondaryColor), "PRIVATE", 44, new Vector2(440, 84));
-            RaceHudBuilder.PinTop((RectTransform)visibility.transform, -322, 440, 84);
+            var visibility = LobbyBuilder.MakeButton("VisibilityButton", codeRow, VotingBuilder.Pick(skin.buttonSecondary, plain),
+                skin.Tint(skin.buttonSecondary, skin.secondaryColor), "PRIVATE", 40, new Vector2(300f, 90f));
+            Size((RectTransform)visibility.transform, width: 300f, height: 90f);
 
-            // ---------- players ----------
-            var playersHeader = RaceHudBuilder.MakeText("PlayersHeader", safe, "Players  (1/4)", 56, TextAlignmentOptions.Center, Color.white);
-            playersHeader.fontStyle = FontStyles.Bold;
-            RaceHudBuilder.PinTop(playersHeader.rectTransform, -430, 900, 80);
+            var divider = RaceHudBuilder.MakeRect("Divider", card);
+            Size(divider, height: 4f);
+            divider.gameObject.AddComponent<Image>().color = new Color(0.93f, 0.93f, 0.96f, 1f);
 
-            var players = new TMP_Text[4];
-            var playerRows = new GameObject[4];
+            var playerRows = new Image[4];
+            var avatars = new Image[4];
+            var initials = new TMP_Text[4];
+            var names = new TMP_Text[4];
+            var hostTags = new GameObject[4];
             for (int i = 0; i < 4; i++)
             {
-                var row = RaceHudBuilder.MakeRect("PlayerRow" + (i + 1), safe);
-                RaceHudBuilder.PinTop(row, -515 - i * 88, 760, 78);
-                var rowImage = row.gameObject.AddComponent<Image>();
-                rowImage.sprite = Pick(skin.row, panel); rowImage.type = Image.Type.Sliced;
-                rowImage.color = skin.Tint(skin.row, new Color(1f, 1f, 1f, 0.2f));
-                rowImage.raycastTarget = false;
-                playerRows[i] = row.gameObject;
+                var row = RaceHudBuilder.MakeRect("PlayerRow" + (i + 1), card);
+                Size(row, height: 96f);
+                playerRows[i] = row.gameObject.AddComponent<Image>();
+                playerRows[i].sprite = VotingBuilder.Pick(skin.row, plain); playerRows[i].type = Image.Type.Sliced;
+                playerRows[i].color = Color.white; playerRows[i].raycastTarget = false;
+                var rowLayout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+                rowLayout.padding = new RectOffset(14, 20, 8, 8);
+                Stack(rowLayout, 20f, TextAnchor.MiddleLeft);
 
-                players[i] = RaceHudBuilder.MakeText("Player" + (i + 1), row, "Player " + (i + 1), 46, TextAlignmentOptions.Left, Color.white);
-                RaceHudBuilder.Stretch(players[i].rectTransform);
-                players[i].rectTransform.offsetMin = new Vector2(36, 0);
+                var avatar = RaceHudBuilder.MakeRect("Avatar", row);
+                Size(avatar, width: 72f, height: 72f);
+                avatars[i] = avatar.gameObject.AddComponent<Image>();
+                avatars[i].sprite = plain; avatars[i].type = Image.Type.Sliced; avatars[i].raycastTarget = false;
+                initials[i] = RaceHudBuilder.MakeText("Initial", avatar, "", 40, TextAlignmentOptions.Center, Color.white);
+                initials[i].fontStyle = FontStyles.Bold;
+                initials[i].raycastTarget = false;
+                RaceHudBuilder.Stretch(initials[i].rectTransform);
+
+                names[i] = RaceHudBuilder.MakeText("Name", row, "Player " + (i + 1), 46, TextAlignmentOptions.Left, skin.textColor);
+                names[i].raycastTarget = false;
+                Size(names[i].rectTransform, flexibleWidth: 1f);
+
+                var tag = RaceHudBuilder.MakeRect("HostTag", row);
+                Size(tag, width: 130f, height: 48f);
+                var tagImage = tag.gameObject.AddComponent<Image>();
+                tagImage.sprite = plain; tagImage.type = Image.Type.Sliced; tagImage.color = skin.mainColor; tagImage.raycastTarget = false;
+                var tagText = RaceHudBuilder.MakeText("Label", tag, "HOST", 28, TextAlignmentOptions.Center, Color.white);
+                tagText.fontStyle = FontStyles.Bold;
+                tagText.raycastTarget = false;
+                RaceHudBuilder.Stretch(tagText.rectTransform);
+                hostTags[i] = tag.gameObject;
             }
 
-            // ---------- track cards (swipe) ----------
-            var trackLabel = RaceHudBuilder.MakeText("TrackLabel", safe, "TRACK", 36, TextAlignmentOptions.Center, Color.white);
-            RaceHudBuilder.PinTop(trackLabel.rectTransform, -890, 900, 50);
+            // ---------- maps: a scrolling list of rows, like the Solo map screen ----------
+            var mapLabel = Label("MapLabel", panel, "MAP", 36, TextAlignmentOptions.Left, skin.textColor, 50f);
 
-            const float pagerTop = 945f, pagerH = 470f;
-            var viewport = RaceHudBuilder.MakeRect("TrackPager", safe);
-            RaceHudBuilder.PinTop(viewport, -pagerTop, 1080, pagerH);
-            viewport.gameObject.AddComponent<RectMask2D>();
-            var catcher = viewport.gameObject.AddComponent<Image>(); // transparent: lets a swipe start anywhere
-            catcher.color = new Color(0, 0, 0, 0);
-            var pager = viewport.gameObject.AddComponent<SwipePager>();
+            var scrollRect = RaceHudBuilder.MakeRect("MapScroll", panel);
+            Size(scrollRect, height: RowHeight, flexibleHeight: 1f);
+            scrollRect.gameObject.AddComponent<RectMask2D>();
+            var catcher = scrollRect.gameObject.AddComponent<Image>();   // transparent: lets a drag start in the gaps too
+            catcher.color = new Color(0f, 0f, 0f, 0f);
+            var scroll = scrollRect.gameObject.AddComponent<ScrollRect>();
 
-            var pages = new RectTransform[MaxTrackCards];
-            var cardNames = new TMP_Text[MaxTrackCards];
-            var cardPreviews = new Image[MaxTrackCards];
-            var cardVotes = new TMP_Text[MaxTrackCards];
-            var cardButtons = new Button[MaxTrackCards];
-            var cardFrames = new Image[MaxTrackCards];
-            for (int i = 0; i < MaxTrackCards; i++)
-            {
-                var page = RaceHudBuilder.MakeRect("TrackCard" + (i + 1), viewport);
-                RaceHudBuilder.Stretch(page);
-                pages[i] = page;
+            var content = RaceHudBuilder.MakeRect("Content", scrollRect);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.anchoredPosition = Vector2.zero;
+            content.sizeDelta = Vector2.zero;
+            var contentStack = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            Stack(contentStack, 20f, TextAnchor.UpperCenter);
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            scroll.content = content;
+            scroll.viewport = scrollRect;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Elastic;
 
-                var frame = RaceHudBuilder.MakeRect("Frame", page);
-                frame.anchorMin = frame.anchorMax = new Vector2(0.5f, 0.5f);
-                frame.pivot = new Vector2(0.5f, 0.5f);
-                frame.anchoredPosition = Vector2.zero;
-                frame.sizeDelta = new Vector2(560, 430);
-                var frameImage = frame.gameObject.AddComponent<Image>();
-                frameImage.sprite = Pick(skin.frame, panel); frameImage.type = Image.Type.Sliced;
-                frameImage.color = skin.frame != null ? Color.white : new Color(1f, 1f, 1f, 0.15f);
-                frameImage.raycastTarget = true; // Quick Play: tapping the card votes for that track
-                var cardButton = frame.gameObject.AddComponent<Button>();
-                cardButton.targetGraphic = frameImage;
-                cardButtons[i] = cardButton;
-                cardFrames[i] = frameImage;
+            // The row template (copied once per track by LobbyView): frame, picture, name, small line, chosen dot.
+            var rowRect = RaceHudBuilder.MakeRect("RowTemplate", content);
+            Size(rowRect, height: RowHeight);
+            var frame = rowRect.gameObject.AddComponent<Image>();
+            frame.sprite = VotingBuilder.Pick(skin.row, plain); frame.type = Image.Type.Sliced; frame.color = skin.RowColor;
+            var rowButton = rowRect.gameObject.AddComponent<Button>();
+            rowButton.targetGraphic = frame;
 
-                // Picture of the track (a plain dark box until you add one to Resources/TrackThumbs).
-                var preview = RaceHudBuilder.MakeRect("Preview", frame);
-                RaceHudBuilder.PinTop(preview, -24, 480, 275);
-                var previewImage = preview.gameObject.AddComponent<Image>();
-                previewImage.color = new Color(0.08f, 0.08f, 0.08f, 1f);
-                previewImage.raycastTarget = false;
-                cardPreviews[i] = previewImage;
+            var pictureBox = RaceHudBuilder.MakeRect("PictureBox", rowRect);
+            pictureBox.anchorMin = Vector2.zero;
+            pictureBox.anchorMax = new Vector2(0f, 1f);
+            pictureBox.pivot = new Vector2(0f, 0.5f);
+            pictureBox.anchoredPosition = new Vector2(Inset, 0f);
+            pictureBox.sizeDelta = new Vector2(PictureWidth, -2f * Inset);
+            pictureBox.gameObject.AddComponent<RectMask2D>();
+            var pictureRect = RaceHudBuilder.MakeRect("Picture", pictureBox);
+            var picture = pictureRect.gameObject.AddComponent<Image>();
+            picture.color = new Color(0.08f, 0.08f, 0.08f, 1f);   // shows until a track has a thumbnail
+            picture.raycastTarget = false;
+            var fit = pictureRect.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;   // fills the box and crops the overflow, never stretches
+            fit.aspectRatio = 1.5f;
 
-                // Quick Play: how many players voted for this track.
-                var votes = RaceHudBuilder.MakeText("Votes", preview, "", 34, TextAlignmentOptions.BottomRight, Color.white);
-                RaceHudBuilder.Stretch(votes.rectTransform);
-                votes.rectTransform.offsetMin = new Vector2(16, 10);
-                votes.rectTransform.offsetMax = new Vector2(-16, -10);
-                cardVotes[i] = votes;
+            float textLeft = Inset + PictureWidth + 28f;
+            var rowName = RaceHudBuilder.MakeText("Name", rowRect, "Track", 56, TextAlignmentOptions.BottomLeft, skin.textColor);
+            rowName.fontStyle = FontStyles.Bold;
+            rowName.raycastTarget = false;
+            Fill(rowName.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), textLeft, -110f);
+            var rowSub = RaceHudBuilder.MakeText("Sub", rowRect, "Track 1 of 2", 34, TextAlignmentOptions.TopLeft, skin.textColor);
+            rowSub.raycastTarget = false;
+            Fill(rowSub.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.5f), textLeft, -110f);
 
-                var name = RaceHudBuilder.MakeText("Name", frame, "Track", 60, TextAlignmentOptions.Center, Color.white);
-                name.fontStyle = FontStyles.Bold;
-                name.rectTransform.anchorMin = new Vector2(0f, 0f);
-                name.rectTransform.anchorMax = new Vector2(1f, 0f);
-                name.rectTransform.pivot = new Vector2(0.5f, 0f);
-                name.rectTransform.anchoredPosition = new Vector2(0, 14);
-                name.rectTransform.sizeDelta = new Vector2(-40, 84);
-                cardNames[i] = name;
-            }
-            var pso = new SerializedObject(pager);
-            pso.FindProperty("pages").arraySize = MaxTrackCards;
-            for (int i = 0; i < MaxTrackCards; i++) pso.FindProperty("pages").GetArrayElementAtIndex(i).objectReferenceValue = pages[i];
-            pso.ApplyModifiedPropertiesWithoutUndo();
-
-            // Arrow buttons beside the card (the host can tap instead of swiping).
-            var prev = LobbyBuilder.MakeButton("PrevTrackButton", safe, Pick(skin.buttonMain, panel), skin.Tint(skin.buttonMain, skin.mainColor), "<", 64, new Vector2(120, 120));
-            VotingBuilder.AddArrowIcon(prev, skin.arrowLeft);
-            var prect = (RectTransform)prev.transform;
-            prect.anchorMin = prect.anchorMax = new Vector2(0.5f, 1f);
-            prect.pivot = new Vector2(0.5f, 0.5f);
-            prect.anchoredPosition = new Vector2(-400, -(pagerTop + pagerH * 0.5f));
-            var next = LobbyBuilder.MakeButton("NextTrackButton", safe, Pick(skin.buttonMain, panel), skin.Tint(skin.buttonMain, skin.mainColor), ">", 64, new Vector2(120, 120));
-            VotingBuilder.AddArrowIcon(next, skin.arrowRight);
-            var nrect = (RectTransform)next.transform;
-            nrect.anchorMin = nrect.anchorMax = new Vector2(0.5f, 1f);
-            nrect.pivot = new Vector2(0.5f, 0.5f);
-            nrect.anchoredPosition = new Vector2(400, -(pagerTop + pagerH * 0.5f));
+            var check = RaceHudBuilder.MakeRect("Check", rowRect);
+            check.anchorMin = check.anchorMax = new Vector2(1f, 0.5f);
+            check.pivot = new Vector2(1f, 0.5f);
+            check.anchoredPosition = new Vector2(-36f, 0f);
+            check.sizeDelta = new Vector2(44f, 44f);
+            var checkImage = check.gameObject.AddComponent<Image>();
+            checkImage.sprite = plain; checkImage.type = Image.Type.Sliced; checkImage.color = Color.white; checkImage.raycastTarget = false;
+            rowRect.gameObject.SetActive(false);
 
             // ---------- bottom ----------
-            var status = RaceHudBuilder.MakeText("StatusText", safe, "", 40, TextAlignmentOptions.Center, Color.white);
-            status.rectTransform.anchorMin = status.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-            status.rectTransform.pivot = new Vector2(0.5f, 0f);
-            status.rectTransform.anchoredPosition = new Vector2(0, 220);
-            status.rectTransform.sizeDelta = new Vector2(900, 60);
+            var status = Label("StatusText", panel, "", 40, TextAlignmentOptions.Center, skin.textColor, 60f);
 
-            var leave = RaceHudBuilder.MakeRoundedButton("LeaveButton", safe, Pick(skin.row, panel), skin.Tint(skin.row, skin.secondaryColor), "LEAVE", new Vector2(-215, 60));
-            var start = RaceHudBuilder.MakeRoundedButton("StartButton", safe, Pick(skin.buttonGo, panel), skin.Tint(skin.buttonGo, skin.goColor), "START", new Vector2(215, 60));
-            foreach (var b in new[] { leave, start })
-            {
-                var image = b.GetComponent<Image>();
-                image.type = Image.Type.Sliced; // RaceHudBuilder already sets Sliced; this keeps it explicit
-            }
+            var start = LobbyBuilder.MakeButton("StartButton", panel, VotingBuilder.Pick(skin.buttonGo, plain),
+                skin.Tint(skin.buttonGo, skin.goColor), "START", 64, new Vector2(700f, 150f));
+            Size((RectTransform)start.transform, height: 150f);
+            var leave = LobbyBuilder.MakeButton("LeaveButton", panel, VotingBuilder.Pick(skin.row, plain),
+                skin.Tint(skin.row, skin.secondaryColor), "LEAVE", 50, new Vector2(700f, 110f));
+            Size((RectTransform)leave.transform, height: 110f);
+            leave.GetComponentInChildren<TMP_Text>().color = skin.textColor;   // the grey LEAVE button needs dark text; START keeps white
 
             // ---------- wire it up ----------
             var view = root.AddComponent<LobbyView>();
             var so = new SerializedObject(view);
             so.FindProperty("group").objectReferenceValue = group;
+            so.FindProperty("codeLabel").objectReferenceValue = codeLabel;
             so.FindProperty("codeText").objectReferenceValue = code;
+            so.FindProperty("copyButton").objectReferenceValue = copy;
             so.FindProperty("visibilityButton").objectReferenceValue = visibility;
             so.FindProperty("visibilityLabel").objectReferenceValue = visibility.GetComponentInChildren<TMP_Text>();
-            so.FindProperty("copyButton").objectReferenceValue = copy;
-            so.FindProperty("copyHint").objectReferenceValue = copyHint;
-            so.FindProperty("playersHeader").objectReferenceValue = playersHeader;
             for (int i = 0; i < 4; i++)
             {
-                so.FindProperty("playerTexts").GetArrayElementAtIndex(i).objectReferenceValue = players[i];
                 so.FindProperty("playerRows").GetArrayElementAtIndex(i).objectReferenceValue = playerRows[i];
+                so.FindProperty("playerAvatars").GetArrayElementAtIndex(i).objectReferenceValue = avatars[i];
+                so.FindProperty("playerInitials").GetArrayElementAtIndex(i).objectReferenceValue = initials[i];
+                so.FindProperty("playerNames").GetArrayElementAtIndex(i).objectReferenceValue = names[i];
+                so.FindProperty("playerHostTags").GetArrayElementAtIndex(i).objectReferenceValue = hostTags[i];
             }
-            so.FindProperty("trackPager").objectReferenceValue = pager;
-            so.FindProperty("trackCardNames").arraySize = MaxTrackCards;
-            so.FindProperty("trackCardPreviews").arraySize = MaxTrackCards;
-            so.FindProperty("trackCardVotes").arraySize = MaxTrackCards;
-            so.FindProperty("trackCardButtons").arraySize = MaxTrackCards;
-            so.FindProperty("trackCardFrames").arraySize = MaxTrackCards;
-            so.FindProperty("frameNormal").objectReferenceValue = skin.frame;
-            so.FindProperty("frameVoted").objectReferenceValue = skin.frameGood;
-            so.FindProperty("trackLabelText").objectReferenceValue = trackLabel;
-            for (int i = 0; i < MaxTrackCards; i++)
-            {
-                so.FindProperty("trackCardNames").GetArrayElementAtIndex(i).objectReferenceValue = cardNames[i];
-                so.FindProperty("trackCardPreviews").GetArrayElementAtIndex(i).objectReferenceValue = cardPreviews[i];
-                so.FindProperty("trackCardVotes").GetArrayElementAtIndex(i).objectReferenceValue = cardVotes[i];
-                so.FindProperty("trackCardButtons").GetArrayElementAtIndex(i).objectReferenceValue = cardButtons[i];
-                so.FindProperty("trackCardFrames").GetArrayElementAtIndex(i).objectReferenceValue = cardFrames[i];
-            }
-            so.FindProperty("prevTrackButton").objectReferenceValue = prev;
-            so.FindProperty("nextTrackButton").objectReferenceValue = next;
+            so.FindProperty("mapLabel").objectReferenceValue = mapLabel;
+            so.FindProperty("listContent").objectReferenceValue = content;
+            so.FindProperty("rowTemplate").objectReferenceValue = rowButton;
             so.FindProperty("statusText").objectReferenceValue = status;
-            so.FindProperty("startButton").objectReferenceValue = start.GetComponent<Button>();
-            so.FindProperty("leaveButton").objectReferenceValue = leave.GetComponent<Button>();
+            so.FindProperty("startButton").objectReferenceValue = start;
+            so.FindProperty("leaveButton").objectReferenceValue = leave;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            // The skin's fonts and text colours, the same rules as the voting screen.
-            foreach (var label in root.GetComponentsInChildren<TMP_Text>(true))
+            // The skin's fonts: the main font everywhere, the body font for the small lines.
+            foreach (var text in root.GetComponentsInChildren<TMP_Text>(true))
             {
-                bool small = label.name == "TrackLabel" || label.name == "StatusText" || label.name == "CopyHint";
+                bool small = text.name == "CodeLabel" || text.name == "MapLabel" || text.name == "StatusText" || text.name == "Sub";
                 var chosen = small && skin.bodyFont != null ? skin.bodyFont : skin.font;
-                if (chosen != null) label.font = chosen;
-                // Text on the blue/green/grey buttons stays white. Text on the white code frame and track cards (they are buttons too) gets the dark colour.
-                var onButton = label.GetComponentInParent<Button>();
-                bool onRealButton = onButton != null && onButton.name != "Frame" && onButton.name != "CodeFrame";
-                if (!onRealButton && label.name != "Votes") label.color = skin.textColor; // vote counts stay white on the dark picture box
+                if (chosen != null) text.font = chosen;
             }
-            // The grey LEAVE button needs dark text; the blue and green ones keep white.
-            var leaveLabel = leave.GetComponentInChildren<TMP_Text>();
-            if (leaveLabel != null && skin.row != null) leaveLabel.color = skin.textColor;
 
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
@@ -268,7 +272,42 @@ namespace SignRacers.EditorTools
             EditorUtility.DisplayDialog("Lobby prefab built", report, "OK");
         }
 
-        private static Sprite Pick(Sprite custom, Sprite fallback) => custom != null ? custom : fallback;
+        // A layout group that sizes its children (they keep the size their LayoutElement asks for).
+        private static void Stack(HorizontalOrVerticalLayoutGroup layout, float spacing, TextAnchor alignment)
+        {
+            layout.spacing = spacing;
+            layout.childAlignment = alignment;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = layout is VerticalLayoutGroup;   // a column fills its width; in a row only the flexible child stretches
+            layout.childForceExpandHeight = false;
+        }
+
+        private static void Size(RectTransform rect, float width = -1f, float height = -1f, float flexibleWidth = -1f, float flexibleHeight = -1f)
+        {
+            var element = rect.GetComponent<LayoutElement>();
+            if (element == null) element = rect.gameObject.AddComponent<LayoutElement>();
+            element.preferredWidth = width;
+            element.preferredHeight = height;
+            element.flexibleWidth = flexibleWidth;
+            element.flexibleHeight = flexibleHeight;
+        }
+
+        private static TMP_Text Label(string name, RectTransform parent, string content, float size, TextAlignmentOptions alignment, Color color, float height)
+        {
+            var text = RaceHudBuilder.MakeText(name, parent, content, size, alignment, color);
+            text.raycastTarget = false;
+            Size(text.rectTransform, height: height);
+            return text;
+        }
+
+        // Anchored to the given band of its parent, with a left and a right inset.
+        private static void Fill(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, float left, float right)
+        {
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.offsetMin = new Vector2(left, 0f);
+            rect.offsetMax = new Vector2(right, 0f);
+        }
 
         /// <summary>A small rounded button with a centred label. Returns the Button.</summary>
         internal static Button MakeButton(string name, RectTransform parent, Sprite sprite, Color color, string label, float fontSize, Vector2 size)

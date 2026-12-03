@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SignRacers.Audio;
 using SignRacers.Core;
 using SignRacers.Events;
 using SignRacers.Kart;
@@ -165,7 +166,7 @@ namespace SignRacers.Signs
 
         private void Update()
         {
-            if (!IsActiveKart || !PromptModeChoice.Known) return;   // online: wait until the room has told us its mode (the camera starts then)
+            if (!IsActiveKart) return;
             if (!setupDone) Setup();
 
             // Tell the race this player's camera is up. With no recognizer in the scene
@@ -252,6 +253,7 @@ namespace SignRacers.Signs
             PowerupAction action = PendingAction;
             int slot = PendingSlot;
             if (correct) CorrectSigns++; // before the Magnet branch below, so each Magnet step counts too
+            AudioManager.Sfx(correct ? AudioManager.Bank.correct : AudioManager.Bank.wrong);
 
             if (correct && action == PowerupAction.Item && StreakDone + 1 < StreakNeeded)
             {
@@ -280,8 +282,16 @@ namespace SignRacers.Signs
                 return;
             }
 
-            if (action == PowerupAction.Boost) RaiseBoost();
-            else RaiseItemUse(slot);
+            if (action == PowerupAction.Boost)
+            {
+                AudioManager.Sfx(AudioManager.Bank.boost);
+                RaiseBoost();
+            }
+            else
+            {
+                AudioManager.ItemUsed(kart.GetItem(slot)); // before the kart removes it from its slot
+                RaiseItemUse(slot);
+            }
         }
 
         /// <summary>A random word from the pool, avoiding the previous one when possible.</summary>

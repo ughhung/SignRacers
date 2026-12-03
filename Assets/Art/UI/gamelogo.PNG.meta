@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 08cb951f6e9c746f3b05eb369593e0b7
+guid: ad3c0604cfad24a8da57135e8ff507f2
 TextureImporter:
   internalIDToNameTable:
   - first:
@@ -42,11 +42,11 @@ TextureImporter:
     mipBias: 0
     wrapU: 1
     wrapV: 1
-    wrapW: 1
+    wrapW: 0
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 1
+  spriteMode: 2
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
@@ -151,7 +151,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: 
     internalID: 0
     vertices: []
     indices: 
@@ -160,7 +160,8 @@ TextureImporter:
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
-    nameFileIdTable: {}
+    nameFileIdTable:
+      gamelogo_0: -4695498974440723850
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

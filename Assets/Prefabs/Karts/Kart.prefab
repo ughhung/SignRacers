@@ -119,6 +119,7 @@ MonoBehaviour:
   - duck
   - clown
   signingWindow: 3
+  tapWindow: 6
   boostCooldown: 1.5
   lockoutAfterResult: 0.5
   magnetSigns: 3
@@ -363,7 +364,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4977704073921789579, guid: 22edde11f78f3487b99de8eee0a7a379, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8091810485711305688, guid: 22edde11f78f3487b99de8eee0a7a379, type: 3}
       propertyPath: m_LocalPosition.x

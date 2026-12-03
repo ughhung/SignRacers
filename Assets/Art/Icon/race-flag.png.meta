@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: aab06a0bb1c9441249b5826771e9bfab
+guid: 032b3ed9e68614848b8aadb3e36dcdb9
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -2445870203819063848
-    second: kmh_0
+      213: -7470248599779270152
+    second: race-flag_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -126,7 +126,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: kmh_0
+      name: race-flag_0
       rect:
         serializedVersion: 2
         x: 0
@@ -141,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 8d507a622068e0ed0800000000000000
-      internalID: -2445870203819063848
+      spriteID: 8f12c424a78545890800000000000000
+      internalID: -7470248599779270152
       vertices: []
       indices: 
       edges: []
@@ -161,7 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      kmh_0: -2445870203819063848
+      race-flag_0: -7470248599779270152
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

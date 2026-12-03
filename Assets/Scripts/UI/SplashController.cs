@@ -41,6 +41,8 @@ namespace SignRacers.UI
         [SerializeField] private float overshoot = 1.2f;
         [SerializeField] private float bobHeight = 8f;
 
+        private float ReadyTime => startDelay + logoSeconds + 0.3f;   // when "TAP TO START" appears; a tap before this does nothing
+
         private float elapsed;   // seconds of animation played so far (counted frame by frame, so a slow first frame cannot skip it)
         private float roadOffset;
         private bool leaving;
@@ -99,7 +101,7 @@ namespace SignRacers.UI
             // Prompt: fades in after the logo lands, then pulses.
             if (prompt != null)
             {
-                float appear = Mathf.Clamp01((t - (startDelay + logoSeconds + 0.3f)) / 0.4f);
+                float appear = Mathf.Clamp01((t - ReadyTime) / 0.4f);
                 float pulse = 0.65f + 0.35f * Mathf.Sin(t * 3f);
                 prompt.alpha = appear * pulse;
             }
@@ -117,7 +119,7 @@ namespace SignRacers.UI
 
         public void Continue()
         {
-            if (leaving) return;
+            if (leaving || elapsed < ReadyTime) return;
             leaving = true;
             StartCoroutine(FadeAndLoad());
         }
@@ -146,3 +148,4 @@ namespace SignRacers.UI
         }
     }
 }
+

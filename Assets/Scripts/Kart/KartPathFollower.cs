@@ -124,6 +124,8 @@ namespace SignRacers.Kart
         private Rigidbody proxyBody;
         private Vector3 proxyTarget;
         private bool proxyHasTarget;
+        private static readonly RaycastHit[] GroundHits = new RaycastHit[8];
+        private float ballRadius = 0.85f;   // the kart ball's radius: its middle sits this high above the road, exactly like the kart this device drives
 
         public bool IsBot => isBot;
 
@@ -482,6 +484,7 @@ namespace SignRacers.Kart
             kartAssist = GetComponent<SteeringAssist>();
             var body = GetComponent<Rigidbody>();
             var ball = GetComponent<SphereCollider>();
+            if (ball != null) ballRadius = ball.radius;
 
             bool hasPhysics = kartBody != null && kartProgress != null;
             physicsActive = hasPhysics && HasStateAuthority;
@@ -700,15 +703,19 @@ namespace SignRacers.Kart
             TrackForward = forward;
             Vector3 right = Vector3.Cross(Vector3.up, forward);
             float lateralSpeed = UpdateVisualLane();
-            // A kart built for physics has its root at the middle of the ball, so sit it one radius above the road
-            // and put the visible model where the physics kart would hold it.
-            float rise = 0.85f;
-            if (kartBody != null && kartBody.Model != null)
-            {
-                rise = -kartBody.ModelHeightOffset;
-                kartBody.Model.localPosition = new Vector3(0f, kartBody.ModelHeightOffset, 0f);
-            }
+            // A kart built for physics has its root at the middle of the ball, so sit it one radius above the road.
+            float rise = ballRadius;
             transform.position = pos + right * visualLane + Vector3.up * rise;
+            // Sit on the real road, not the spline's height (ramps and the road floor can be higher or lower).
+            // Colliders on a rigidbody are other karts' proxy balls, so they are skipped.
+            if (kartBody != null)
+            {
+                int count = Physics.RaycastNonAlloc(transform.position + Vector3.up * 2f, Vector3.down, GroundHits, 6f, kartBody.GroundMask, QueryTriggerInteraction.Ignore);
+                float roadY = float.NegativeInfinity;
+                for (int i = 0; i < count; i++)
+                    if (GroundHits[i].collider.attachedRigidbody == null && GroundHits[i].point.y > roadY) roadY = GroundHits[i].point.y;
+                if (roadY > float.NegativeInfinity) transform.position = new Vector3(transform.position.x, roadY + rise, transform.position.z);
+            }
             proxyTarget = transform.position;
             proxyHasTarget = true;
 
@@ -727,6 +734,10 @@ namespace SignRacers.Kart
             rot *= Quaternion.Euler(0f, 0f, -UpdateLean(lateralSpeed));
 
             transform.rotation = rot;
+
+            // The visible model hangs below the ball's middle in world space, exactly as it does on the kart this device drives.
+            if (kartBody != null && kartBody.Model != null)
+                kartBody.Model.position = transform.position + Vector3.up * kartBody.ModelHeightOffset;
         }
 
         /// <summary>
