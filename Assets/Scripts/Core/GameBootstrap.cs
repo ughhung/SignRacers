@@ -227,7 +227,7 @@ namespace SignRacers.Core
             GridPosition(slot, out float lane, out float startDistance);
 
             Runner.Spawn(kartPrefab, Vector3.zero, Quaternion.identity, player,
-                (r, obj) => obj.GetComponent<KartPathFollower>().SetGridSlot(lane, startDistance));
+                (r, obj) => obj.GetComponent<KartState>().SetGridSlot(lane, startDistance));
             Debug.Log($"[Bootstrap] Spawned kart for {player} in grid slot {slot} (lane {lane}, {startDistance} from the line).");
 
             if (Runner.GameMode == GameMode.Single && botKartPrefab.IsValid)
@@ -243,7 +243,7 @@ namespace SignRacers.Core
                     Runner.Spawn(botKartPrefab, Vector3.zero, Quaternion.identity, null,
                         (r, obj) =>
                         {
-                            obj.GetComponent<KartPathFollower>().SetGridSlot(botLane, botStart);
+                            obj.GetComponent<KartState>().SetGridSlot(botLane, botStart);
                             var driver = obj.gameObject.AddComponent<BotDriver>();
                             driver.Setup(botSkill, botName);
                         });

@@ -30,7 +30,7 @@ namespace SignRacers.Core
         [Tooltip("Seconds the camera takes to zoom from the far view to the racing view when GO happens.")]
         [SerializeField] private float zoomDuration = 1.2f;
 
-        private KartPathFollower kart;
+        private KartState kart;
         private SphereKartController body;
         private bool snapped;
         private Vector3 smoothForward;
@@ -40,7 +40,7 @@ namespace SignRacers.Core
         {
             if (kart == null)
             {
-                foreach (var k in KartPathFollower.All)
+                foreach (var k in KartState.All)
                 {
                     if (k.IsBot || !k.HasStateAuthority) continue;
                     kart = k;

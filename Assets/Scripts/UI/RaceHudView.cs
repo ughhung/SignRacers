@@ -55,7 +55,7 @@ namespace SignRacers.UI
         [SerializeField] private ButtonParts boost;
         [SerializeField] private ButtonParts[] items = new ButtonParts[2];
 
-        private KartPathFollower kart;
+        private KartState kart;
         private AslPowerupSignSource signs;
         private float boostCooldownTotal = 1.5f;
         private int shownPlace = -1;
@@ -227,7 +227,7 @@ namespace SignRacers.UI
         private void FindLocalKart()
         {
             if (kart != null) return; // Unity's null check also covers a destroyed kart
-            foreach (var k in KartPathFollower.All)
+            foreach (var k in KartState.All)
             {
                 if (k.IsBot || !k.HasStateAuthority) continue;
                 kart = k;

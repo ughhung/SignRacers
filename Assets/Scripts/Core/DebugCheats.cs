@@ -78,7 +78,7 @@ namespace SignRacers.Core
 
         private static void GiveSuperBoost()
         {
-            foreach (var kart in KartPathFollower.All)
+            foreach (var kart in KartState.All)
             {
                 if (kart.IsBot || !kart.HasStateAuthority) continue;
                 kart.DebugSuperBoost();
@@ -88,7 +88,7 @@ namespace SignRacers.Core
 
         private void UseItem(ItemType item)
         {
-            foreach (var kart in KartPathFollower.All)
+            foreach (var kart in KartState.All)
             {
                 if (kart.IsBot || !kart.HasStateAuthority) continue;
                 var signer = kart.GetComponent<AslPowerupSignSource>();

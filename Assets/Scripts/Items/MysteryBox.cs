@@ -53,7 +53,7 @@ namespace SignRacers.Items
                 return;
             }
 
-            foreach (var kart in KartPathFollower.All)
+            foreach (var kart in KartState.All)
             {
                 if (!kart.HasStateAuthority) continue;
 

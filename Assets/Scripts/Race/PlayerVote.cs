@@ -56,7 +56,7 @@ namespace SignRacers.Race
 
         public override void Spawned()
         {
-            var kart = GetComponent<SignRacers.Kart.KartPathFollower>();
+            var kart = GetComponent<SignRacers.Kart.KartState>();
             if (kart != null && kart.IsBot) return; // bots do not vote, and nobody waits for them
             All.Add(this);
             if (HasStateAuthority)

@@ -31,7 +31,7 @@ namespace SignRacers.Signs
     ///      Anything else -> penalty. A failed item attempt does NOT use up the item.
     /// Only the kart this device owns runs this, so remote karts never use the camera.
     /// </summary>
-    [RequireComponent(typeof(KartPathFollower))]
+    [RequireComponent(typeof(KartState))]
     public class AslPowerupSignSource : SignEventSource
     {
         [Header("Sign pool (must exist in the recognizer's gallery)")]
@@ -57,7 +57,7 @@ namespace SignRacers.Signs
 
         private enum Hotkey { Boost, Item1, Item2, CheckNow, Answer1, Answer2, Answer3, Answer4, Answer5 }
 
-        private KartPathFollower kart;
+        private KartState kart;
         private AslRecognizer recognizer;
         private bool setupDone;
         private bool awaitingAnswer;
@@ -104,7 +104,7 @@ namespace SignRacers.Signs
         public bool CanStartBoost => Ready && Time.time >= nextBoostAllowedAt;
         public bool CanStartItem(int slot) => Ready && slot >= 0 && slot < kart.ItemCount;
 
-        private void Awake() => kart = GetComponent<KartPathFollower>();
+        private void Awake() => kart = GetComponent<KartState>();
 
         // ---- Actions (called by the HUD buttons and the debug keys) ----
 

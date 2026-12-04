@@ -112,7 +112,7 @@ namespace SignRacers.Audio
         private void PlayPickupCue()
         {
             int items = 0;
-            foreach (var kart in KartPathFollower.All)
+            foreach (var kart in KartState.All)
             {
                 if (kart.IsBot || !kart.HasStateAuthority) continue;
                 items = kart.ItemCount;

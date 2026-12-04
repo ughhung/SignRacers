@@ -15,7 +15,7 @@ namespace SignRacers.UI
     /// The template's parts are found by name (PictureBox/Picture and Name), so keep those names if you edit the template.
     /// Optional pictures: a Sprite named exactly like the track scene (for example Track_Hand) in Assets/Resources/TrackThumbs/.
     /// </summary>
-    public class SoloTrackCards : MonoBehaviour
+    public class SoloTrackList : MonoBehaviour
     {
         [Tooltip("The scroll view's content: a Vertical Layout Group the rows are added to.")]
         [SerializeField] private RectTransform listContent;

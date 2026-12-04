@@ -51,7 +51,7 @@ namespace SignRacers.UI
         [SerializeField] private Button leaveButton;
 
         private float copiedAt = -100f;
-        private readonly List<KartPathFollower> karts = new List<KartPathFollower>();
+        private readonly List<KartState> karts = new List<KartState>();
         private Image[] frames;
         private TMP_Text[] subs;
         private GameObject[] checks;
@@ -88,7 +88,7 @@ namespace SignRacers.UI
             group.interactable = visible;
         }
 
-        private static int PlayerId(KartPathFollower kart) =>
+        private static int PlayerId(KartState kart) =>
             kart.Object != null && kart.Object.IsValid ? kart.Object.InputAuthority.PlayerId : 0;
 
         // One row per track in the TrackCatalog, copied from the hidden template.
@@ -169,7 +169,7 @@ namespace SignRacers.UI
         private void ShowPlayers(RaceManager race)
         {
             karts.Clear();
-            karts.AddRange(KartPathFollower.All);
+            karts.AddRange(KartState.All);
             karts.Sort((a, b) => PlayerId(a).CompareTo(PlayerId(b)));
             var skin = UiSkin.Resolve();
             for (int i = 0; i < playerNames.Length; i++)

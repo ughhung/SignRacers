@@ -14,7 +14,7 @@ namespace SignRacers.UI
     ///   Code room: RACE AGAIN (host only, once everyone is done) and MENU.
     ///   Quick Play room: NEW GAME (everyone, once everyone is done: leaves the closed room and joins a fresh public one) and MENU.
     /// </summary>
-    public class ResultsHud : MonoBehaviour
+    public class ResultsView : MonoBehaviour
     {
         private static readonly Color GoldColor = new Color(1f, 0.84f, 0.25f);
 
@@ -28,7 +28,7 @@ namespace SignRacers.UI
         [SerializeField] private Button againButton;
         [SerializeField] private Button menuButton;
 
-        private KartPathFollower kart;
+        private KartState kart;
         private TMP_Text againLabel;
 
         private void Awake()
@@ -62,7 +62,7 @@ namespace SignRacers.UI
         {
             if (kart == null)
             {
-                foreach (var k in KartPathFollower.All)
+                foreach (var k in KartState.All)
                 {
                     if (k.IsBot || !k.HasStateAuthority) continue;
                     kart = k;
@@ -125,7 +125,7 @@ namespace SignRacers.UI
                                 : "";
         }
 
-        private static string NameOf(KartPathFollower k)
+        private static string NameOf(KartState k)
         {
             if (k.HasStateAuthority && !k.IsBot) return "You";
             if (k.IsBot) return k.BotName;

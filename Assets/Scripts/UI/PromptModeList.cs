@@ -11,7 +11,7 @@ namespace SignRacers.UI
     /// Tap a row to select it (it takes the skin's chosen look), then tap CHOOSE to go on.
     /// The mode you pick is kept in PromptModeChoice, and the screen opens on the mode picked last time.
     /// </summary>
-    public class PromptModeCards : MonoBehaviour
+    public class PromptModeList : MonoBehaviour
     {
         [Tooltip("One row button per mode, in this order: Sign, Tap, Hybrid. Every text inside a row changes colour when it is selected.")]
         [SerializeField] private Button[] rows = new Button[0];

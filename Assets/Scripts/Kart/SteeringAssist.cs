@@ -35,7 +35,7 @@ namespace SignRacers.Kart
         [SerializeField] private bool showDebugText = true;
 
         private KartTrackProgress progress;
-        private KartPathFollower owner;
+        private KartState owner;
         private float line; // where the line is across the road: positive = right of the middle
 
         public float Line => line;
@@ -93,7 +93,7 @@ namespace SignRacers.Kart
 
         private void OnGUI()
         {
-            if (owner == null) owner = GetComponent<KartPathFollower>();
+            if (owner == null) owner = GetComponent<KartState>();
             if (owner != null && owner.IsBot) return; // bots show no debug text
             if (!showDebugText || progress == null || !progress.IsTracking) return;
             int size = Mathf.RoundToInt(Mathf.Min(Screen.width, Screen.height) * 0.035f);

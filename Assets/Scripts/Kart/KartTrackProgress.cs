@@ -29,7 +29,7 @@ namespace SignRacers.Kart
         private const float FineStep = 0.25f;
 
         private int lapIndex;
-        private KartPathFollower owner;
+        private KartState owner;
         private TrackShortcut shortcut;   // the shortcut the kart is on right now, or null for the main track
         private float pathDistance;       // how far along that shortcut
 
@@ -187,7 +187,7 @@ namespace SignRacers.Kart
 
         private void OnGUI()
         {
-            if (owner == null) owner = GetComponent<KartPathFollower>();
+            if (owner == null) owner = GetComponent<KartState>();
             if (owner != null && owner.IsBot) return; // bots show no debug text
             if (!showDebugText || !IsTracking) return;
             int size = Mathf.RoundToInt(Mathf.Min(Screen.width, Screen.height) * 0.035f);

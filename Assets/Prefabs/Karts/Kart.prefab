@@ -78,7 +78,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 103ac340f180e41a7aca6a5d5d3bcdb1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.Kart.KartPathFollower
+  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.Kart.KartState
   boostSpeedFactor: 1.4
   superBoostSpeedFactor: 1.8
   penaltyMultiplier: 0.4

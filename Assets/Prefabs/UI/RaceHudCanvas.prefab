@@ -7324,7 +7324,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2628a0e1a29ec465886115d5e5b18379, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.UI.SignViewHud
+  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.UI.SignPromptHud
   box: {fileID: 4934140095393687530}
   mapContent: {fileID: 0}
   cameraArea: {fileID: 4668926440039262371}

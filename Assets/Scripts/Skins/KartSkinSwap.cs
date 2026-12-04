@@ -53,7 +53,7 @@ namespace SignRacers.Skins
         private string OwnSkinId()
         {
             if (catalog == null) return "";
-            var follower = GetComponent<KartPathFollower>();
+            var follower = GetComponent<KartState>();
             if (follower != null && follower.IsBot) return "";
 
             PlayerSave.EnsureDefaults(catalog);

@@ -17,7 +17,7 @@ namespace SignRacers.UI
     /// turns red, and the panel then shows the real word. The camera is not used.
     /// It only reads state from AslPowerupSignSource; it never decides anything (a button tap is passed on as Answer(index)).
     /// </summary>
-    public class SignViewHud : MonoBehaviour
+    public class SignPromptHud : MonoBehaviour
     {
         private const float ResultHoldSeconds = 1.1f;   // how long the result stays up before going back to the map
         private const float FillSeconds = 0.35f;        // correct: word fills with color
@@ -61,7 +61,7 @@ namespace SignRacers.UI
         [Tooltip("One button per word of the race. Buttons beyond the number of words stay hidden.")]
         [SerializeField] private Button[] answerButtons = new Button[0];
 
-        private KartPathFollower kart;
+        private KartState kart;
         private AslPowerupSignSource signs;
         private Vector2 mapSize;
         private float cameraT;
@@ -340,7 +340,7 @@ namespace SignRacers.UI
         private void FindLocalKart()
         {
             if (kart != null) return; // Unity's null check also covers a destroyed kart
-            foreach (var k in KartPathFollower.All)
+            foreach (var k in KartState.All)
             {
                 if (k.IsBot || !k.HasStateAuthority) continue;
                 kart = k;

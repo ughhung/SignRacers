@@ -540,7 +540,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 03a8dd9fee73446a5855e0310ad55226, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.UI.ResultsHud
+  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.UI.ResultsView
   group: {fileID: 3708767783667541020}
   title: {fileID: 5705803256980402049}
   placeText: {fileID: 3313652499754136834}

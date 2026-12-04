@@ -24,13 +24,13 @@ namespace SignRacers.Kart
     /// are copied from where it is on the road. Every other copy is drawn from those two numbers.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
-    public class KartPathFollower : NetworkBehaviour
+    public class KartState : NetworkBehaviour
     {
         public const int MaxItems = 2;
         private const float FullLeanLaneSpeed = 6f;   // sideways speed (units per second) that gives the full lean
 
         /// <summary>Every kart currently spawned on this device.</summary>
-        public static readonly List<KartPathFollower> All = new List<KartPathFollower>();
+        public static readonly List<KartState> All = new List<KartState>();
 
         [Header("Speed effects")]
         [Tooltip("Speed multiplier while boosted, on top of the physics kart's Max Speed.")]
@@ -358,7 +358,7 @@ namespace SignRacers.Kart
         /// <summary>Spins out the nearest kart ahead of this one. With nobody ahead (in range) the shot fizzles and the item is gone.</summary>
         private void FireShot()
         {
-            KartPathFollower target = null;
+            KartState target = null;
             float best = float.MaxValue;
             foreach (var other in All)
             {

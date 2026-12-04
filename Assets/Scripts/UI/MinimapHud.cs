@@ -63,8 +63,8 @@ namespace SignRacers.UI
             public int seenFrame;
         }
 
-        private readonly Dictionary<KartPathFollower, Dot> dots = new Dictionary<KartPathFollower, Dot>();
-        private readonly List<KartPathFollower> stale = new List<KartPathFollower>();
+        private readonly Dictionary<KartState, Dot> dots = new Dictionary<KartState, Dot>();
+        private readonly List<KartState> stale = new List<KartState>();
 
         private Texture2D mapTexture;
         private int builtForTrackVersion = -1;
@@ -95,7 +95,7 @@ namespace SignRacers.UI
                 builtForTrackVersion = TrackLoader.Version;
             }
 
-            foreach (var kart in KartPathFollower.All)
+            foreach (var kart in KartState.All)
             {
                 if (kart == null) continue;
                 if (!dots.TryGetValue(kart, out Dot dot))
@@ -148,7 +148,7 @@ namespace SignRacers.UI
             return image;
         }
 
-        private void UpdateDot(KartPathFollower kart, Dot dot)
+        private void UpdateDot(KartState kart, Dot dot)
         {
             bool local = !kart.IsBot && kart.HasStateAuthority;
 
@@ -178,7 +178,7 @@ namespace SignRacers.UI
             }
         }
 
-        private Color ColorFor(KartPathFollower kart)
+        private Color ColorFor(KartState kart)
         {
             if (kart.IsBot || playerDotColors.Length == 0) return botDotColor;
             int id = kart.Object != null && kart.Object.IsValid ? kart.Object.InputAuthority.PlayerId : 0;

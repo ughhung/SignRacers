@@ -75,12 +75,12 @@ namespace SignRacers.UI
         [SerializeField] private Button trackButtonTemplate;
         [SerializeField] private Button trackBackButton;
         [Tooltip("Swipeable track cards (built by Sign Racers > Add Track Cards To Track Panel). When set, they replace the button list.")]
-        [SerializeField] private SoloTrackCards trackCards;
+        [SerializeField] private SoloTrackList trackCards;
 
         [Header("Solo prompt mode (built by Sign Racers > Add Mode Cards To Menu)")]
         [Tooltip("The 'How do you want to play?' screen: Sign to Race / Tap to Race / Hybrid.")]
         [SerializeField] private GameObject modePanel;
-        [SerializeField] private PromptModeCards modeCards;
+        [SerializeField] private PromptModeList modeCards;
         [SerializeField] private Button modeBackButton;
 
         private List<string> allSigns = new List<string>();

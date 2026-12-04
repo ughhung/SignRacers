@@ -61,7 +61,7 @@ namespace SignRacers.UI
         }
 
         private Pill boost, superBoost, penalty, slowed, shield, slowOthers, magnet, shot;
-        private KartPathFollower kart;
+        private KartState kart;
 
         private void Awake()
         {
@@ -79,7 +79,7 @@ namespace SignRacers.UI
         {
             if (kart == null)
             {
-                foreach (var k in KartPathFollower.All)
+                foreach (var k in KartState.All)
                 {
                     if (k.IsBot || !k.HasStateAuthority) continue;
                     kart = k;
@@ -108,8 +108,8 @@ namespace SignRacers.UI
             if (left > 0f && shot.root != null)
             {
                 var outcome = kart.LastShot;
-                if (shot.label != null) shot.label.text = outcome == KartPathFollower.ShotOutcome.Hit ? "SHOT HIT" : outcome == KartPathFollower.ShotOutcome.Blocked ? "SHOT BLOCKED" : "SHOT MISSED";
-                if (shot.background != null) shot.background.color = outcome == KartPathFollower.ShotOutcome.Hit ? ShotHitColor : outcome == KartPathFollower.ShotOutcome.Blocked ? ShotBlockedColor : ShotMissedColor;
+                if (shot.label != null) shot.label.text = outcome == KartState.ShotOutcome.Hit ? "SHOT HIT" : outcome == KartState.ShotOutcome.Blocked ? "SHOT BLOCKED" : "SHOT MISSED";
+                if (shot.background != null) shot.background.color = outcome == KartState.ShotOutcome.Hit ? ShotHitColor : outcome == KartState.ShotOutcome.Blocked ? ShotBlockedColor : ShotMissedColor;
             }
             shot.Set(left, kart.ShotMessageTotal);
             if (left > 0f && shot.seconds != null) shot.seconds.text = ""; // a message, not a countdown

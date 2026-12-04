@@ -84,7 +84,7 @@ namespace SignRacers.Kart
         private float logUntil;
         private float nextLog;
         private bool wasDriving;
-        private KartPathFollower owner;
+        private KartState owner;
         private Vector3 startPosition;
         private Quaternion startRotation;
 
@@ -204,7 +204,7 @@ namespace SignRacers.Kart
 
         private void LogStartup()
         {
-            if (owner == null) owner = GetComponent<KartPathFollower>();
+            if (owner == null) owner = GetComponent<KartState>();
             if (owner != null && owner.IsBot) return;
 
             if (DrivingEnabled && !wasDriving) { logUntil = Time.time + 6f; nextLog = 0f; }
@@ -376,7 +376,7 @@ namespace SignRacers.Kart
 
         private void OnGUI()
         {
-            if (owner == null) owner = GetComponent<KartPathFollower>();
+            if (owner == null) owner = GetComponent<KartState>();
             if (owner != null && owner.IsBot) return; // bots show no debug text
             if (!showDebugText) return;
             var style = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(Mathf.Min(Screen.width, Screen.height) * 0.035f) };

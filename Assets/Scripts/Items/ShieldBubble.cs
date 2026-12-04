@@ -11,7 +11,7 @@ namespace SignRacers.Items
     /// </summary>
     public class ShieldBubble : MonoBehaviour
     {
-        [SerializeField] private KartPathFollower kart;
+        [SerializeField] private KartState kart;
         [SerializeField] private Renderer bubble;
         [Tooltip("How much the bubble swells and shrinks (0.04 = 4%).")]
         [SerializeField] private float pulse = 0.04f;
@@ -22,7 +22,7 @@ namespace SignRacers.Items
 
         private void Awake()
         {
-            if (kart == null) kart = GetComponentInParent<KartPathFollower>();
+            if (kart == null) kart = GetComponentInParent<KartState>();
             if (bubble == null) bubble = GetComponent<Renderer>();
             baseScale = transform.localScale;
             if (bubble != null) bubble.enabled = false;

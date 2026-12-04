@@ -9,7 +9,7 @@ namespace SignRacers.Kart
     /// (so the race stays tight). Added to bot karts by GameBootstrap when Solo starts, so the bot prefab
     /// needs nothing extra. Bots only exist offline, where this device owns every kart.
     /// </summary>
-    [RequireComponent(typeof(KartPathFollower))]
+    [RequireComponent(typeof(KartState))]
     public class BotDriver : MonoBehaviour
     {
         [Tooltip("Speed multiplier before catching up or easing off. 1 = same as an unboosted player.")]
@@ -31,20 +31,20 @@ namespace SignRacers.Kart
         [Tooltip("A kart this far ahead (along the road) counts as being in the way.")]
         [SerializeField] private float avoidLookAhead = 25f;
 
-        private KartPathFollower kart;
-        private KartPathFollower player;
+        private KartState kart;
+        private KartState player;
         private float nextBoostAt = -1f;
         private float nextItemAt = -1f;
         private float targetLane;
         private float nextLaneChangeAt = -1f;
 
-        private void Awake() => kart = GetComponent<KartPathFollower>();
+        private void Awake() => kart = GetComponent<KartState>();
 
         /// <summary>Called when the bot is created: skill about 1 is even with the player, lower is easier.</summary>
         public void Setup(float botSkill, string botName)
         {
             skill = botSkill;
-            if (kart == null) kart = GetComponent<KartPathFollower>();
+            if (kart == null) kart = GetComponent<KartState>();
             kart.BotName = botName;
         }
 
@@ -117,7 +117,7 @@ namespace SignRacers.Kart
             {
                 lane = Random.Range(-laneRange, laneRange);
                 bool blocked = false;
-                foreach (var other in KartPathFollower.All)
+                foreach (var other in KartState.All)
                 {
                     if (other == kart || other.Object == null || !other.Object.IsValid) continue;
                     float ahead = other.Distance - kart.Distance;
@@ -132,9 +132,9 @@ namespace SignRacers.Kart
             return lane;
         }
 
-        private static KartPathFollower FindPlayer()
+        private static KartState FindPlayer()
         {
-            foreach (var k in KartPathFollower.All)
+            foreach (var k in KartState.All)
                 if (!k.IsBot && k.HasStateAuthority) return k;
             return null;
         }

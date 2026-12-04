@@ -128,8 +128,8 @@ namespace SignRacers.Race
         public bool HasPhaseTimer => PhaseTimer.IsRunning;
         public int TotalLaps => TrackInfo.Current != null && TrackInfo.Current.Laps > 0 ? TrackInfo.Current.Laps : totalLaps;
         public int PlayersNeeded => requiredKarts > 0 ? requiredKarts : playersNeeded;
-        public int KartsPresent => KartPathFollower.All.Count;
-        public int ReadyKarts => KartPathFollower.All.Count(k => k.IsSignReady);
+        public int KartsPresent => KartState.All.Count;
+        public int ReadyKarts => KartState.All.Count(k => k.IsSignReady);
 
         /// <summary>Quick Play lobby: players needed before the timer starts.</summary>
         public int PublicMinPlayers => publicMinPlayers;
@@ -395,7 +395,7 @@ namespace SignRacers.Race
 
         private static bool AllKartsFinished()
         {
-            var karts = KartPathFollower.All;
+            var karts = KartState.All;
             return karts.Count > 0 && karts.All(k => k.IsFinished);
         }
 
@@ -409,7 +409,7 @@ namespace SignRacers.Race
             var bootstrap = FindFirstObjectByType<GameBootstrap>();
             if (bootstrap == null || !bootstrap.RandomizeGrid) return;
 
-            var karts = new List<KartPathFollower>(KartPathFollower.All);
+            var karts = new List<KartState>(KartState.All);
             const int slotCount = 4;
 
             // Shuffle the slot numbers (Fisher-Yates), then deal them out to the karts.
@@ -432,7 +432,7 @@ namespace SignRacers.Race
         public void Restart()
         {
             if (!HasStateAuthority) return;
-            foreach (var kart in KartPathFollower.All) kart.RPC_ResetForNewRace();
+            foreach (var kart in KartState.All) kart.RPC_ResetForNewRace();
             ShuffleGrid();
             RaceTime = 0f;
             cameraWait = 0f;
@@ -441,9 +441,9 @@ namespace SignRacers.Race
         }
 
         /// <summary>All karts in race order: finished karts by finish time, then the rest by distance.</summary>
-        public static List<KartPathFollower> GetStandings()
+        public static List<KartState> GetStandings()
         {
-            var list = new List<KartPathFollower>(KartPathFollower.All);
+            var list = new List<KartState>(KartState.All);
             list.Sort((a, b) =>
             {
                 bool fa = a.IsFinished, fb = b.IsFinished;

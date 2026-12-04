@@ -41,7 +41,7 @@ namespace SignRacers.Kart
 
         private SphereKartController kart;
         private KartTrackProgress progress;
-        private KartPathFollower owner;
+        private KartState owner;
         private float wrongTime;
         private float stuckTime;
         private float fallTime;
@@ -117,7 +117,7 @@ namespace SignRacers.Kart
 
         private void OnGUI()
         {
-            if (owner == null) owner = GetComponent<KartPathFollower>();
+            if (owner == null) owner = GetComponent<KartState>();
             if (owner != null && owner.IsBot) return; // bots show no debug text
             if (wrongTime < showMessageAfter) return;
             var style = new GUIStyle(GUI.skin.label)

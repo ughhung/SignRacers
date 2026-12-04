@@ -6287,7 +6287,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a55e8bbf99494adc9124f2cb1d71f6d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.UI.SoloTrackCards
+  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.UI.SoloTrackList
   listContent: {fileID: 1524172365}
   rowTemplate: {fileID: 1136459655}
   chooseButton: {fileID: 1909310504}
@@ -10660,7 +10660,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f6119e1c0d19e436cb5729d4bd23c5ed, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.UI.PromptModeCards
+  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.UI.PromptModeList
   rows:
   - {fileID: 1799832646}
   - {fileID: 99958336}

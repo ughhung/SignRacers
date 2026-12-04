@@ -14,14 +14,14 @@ namespace SignRacers.Skins
     /// A race you leave before finishing earns nothing, and the coins are written once per race, not once per sign.
     /// The race HUD (CoinHud) and the results screen (ResultsCoinsText) both read CoinsThisRace through Local.
     /// </summary>
-    [RequireComponent(typeof(KartPathFollower))]
+    [RequireComponent(typeof(KartState))]
     [RequireComponent(typeof(AslPowerupSignSource))]
     public class RaceCoinAward : MonoBehaviour
     {
         /// <summary>The award of the kart this device drives, once it exists (null before that, and for bots and other players).</summary>
         public static RaceCoinAward Local { get; private set; }
 
-        private KartPathFollower kart;
+        private KartState kart;
         private AslPowerupSignSource signs;
         private bool awarded;
         private int paidOut;
@@ -31,7 +31,7 @@ namespace SignRacers.Skins
 
         private void Awake()
         {
-            kart = GetComponent<KartPathFollower>();
+            kart = GetComponent<KartState>();
             signs = GetComponent<AslPowerupSignSource>();
         }
 
