@@ -18,11 +18,26 @@ Built in Unity for iPhone, with online multiplayer for up to 4 players.
   - **Sign to Race:** sign the word shown on screen to the camera.
   - **Tap to Race:** watch a video of the sign and tap the matching word.
   - **Hybrid:** each prompt is randomly one or the other.
-- **Five power-ups:** Super Boost, Slow Others, Shield, Shot and Magnet.
+- **Six power-ups:** Boost, Super Boost, Magnet, Shot Brake, Multi Brakes and Shield (see [Power-ups](#power-ups)).
 - **Online multiplayer:** quick play, room codes, or browse public games. Players vote on the 5 signs for each race, then review them before it starts.
 - **Learn as you play:** a Dictionary with every sign's reference video, plus camera Practice.
 - **Locker:** earn 1 coin per correct sign and spend coins on kart skins.
 - **Two tracks**, with ramps, gaps and shortcuts.
+
+## Game loop
+
+![Sign Racers game loop: Solo goes Mode, Track, Signs, Practice, then Race. Multiplayer goes Quick Play, Create Room, Enter Code or Browse, then Lobby, Vote, Review, then Race. Both end in Results.](docs/game-loop.png)
+
+## Power-ups
+
+| | Power-up | What it does |
+| :---: | --- | --- |
+| <img src="Assets/Art/Icon/car.png" width="48" alt=""> | **Boost** | A quick boost: 1.4x speed for 1.5 s |
+| <img src="Assets/Art/Icon/car-battery.png" width="48" alt=""> | **Super Boost** | A bigger boost: 1.8x speed for 2.5 s |
+| <img src="Assets/Art/Icon/fire-wheel.png" width="48" alt=""> | **Magnet** | A MEGA boost, but you must sign 3 words correctly: 2.2x speed for 4 s |
+| <img src="Assets/Art/Icon/brake.png" width="48" alt=""> | **Shot Brake** | Slows and spins the player in front of you: 0.4x speed for 1.5 s, range 120 m |
+| <img src="Assets/Art/Icon/break.png" width="48" alt=""> | **Multi Brakes** | Slows every other player: 0.5x speed for 3 s |
+| <img src="Assets/Art/Icon/helmet.png" width="48" alt=""> | **Shield (Helmet)** | Blocks incoming attacks for 8 s |
 
 ## Built with
 
