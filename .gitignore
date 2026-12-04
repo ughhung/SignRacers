@@ -111,3 +111,5 @@ InitTestScene*.unity*
 # Georgia Tech ASL toolkit (slrtk)
 Assets/slrtk/
 Assets/slrtk.meta
+# macOS
+.DS_Store
