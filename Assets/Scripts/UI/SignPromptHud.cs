@@ -36,10 +36,6 @@ namespace SignRacers.UI
         [SerializeField] private float transitionSeconds = 0.25f;
 
         [Header("Word and timer (center)")]
-        [Tooltip("Optional. Leave empty to use Resources/UiTheme (create it with Sign Racers > Create UI Theme). " +
-                 "Colours for the word, timer and flash are set there. If the Fill text has Color Gradient ticked, " +
-                 "its gradient is shown instead of the correct colour.")]
-        [SerializeField] private UiTheme theme;
         [SerializeField] private CanvasGroup signPanel;
         [SerializeField] private RectTransform wordRoot;
         [SerializeField] private TMP_Text ghostText;
@@ -120,7 +116,7 @@ namespace SignRacers.UI
             if (answerPanel != null) { answerPanel.alpha = 0f; answerPanel.blocksRaycasts = false; answerPanel.interactable = false; }
         }
 
-        private UiTheme Th => UiTheme.Resolve(theme);
+        private static UiSkin Th => UiSkin.Resolve(); // race colours live in UiSkin
         private Color correctColor => Th.correct;
         private Color wrongColor => Th.wrong;
         private Color ghostColor => Th.ghost;

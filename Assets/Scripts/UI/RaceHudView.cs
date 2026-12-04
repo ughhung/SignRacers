@@ -41,9 +41,6 @@ namespace SignRacers.UI
         [SerializeField] private TMP_Text positionText;
 
         [Header("Colours")]
-        [Tooltip("Optional. Leave empty to use Resources/UiTheme (create it with Sign Racers > Create UI Theme). " +
-                 "Position and button colours are set there.")]
-        [SerializeField] private UiTheme theme;
         [Tooltip("Optional. Leave empty to use Resources/ItemVisuals (Sign Racers > Create Item Visuals). " +
                  "Buttons whose sprite is empty keep their text label.")]
         [SerializeField] private ItemVisuals visuals;
@@ -60,7 +57,7 @@ namespace SignRacers.UI
         private float boostCooldownTotal = 1.5f;
         private int shownPlace = -1;
 
-        private UiTheme Th => UiTheme.Resolve(theme);
+        private static UiSkin Th => UiSkin.Resolve(); // race colours live in UiSkin
         private ItemVisuals Art => ItemVisuals.Resolve(visuals);
         private Color firstPlaceTop => Th.firstPlaceTop;
         private Color firstPlaceBottom => Th.firstPlaceBottom;

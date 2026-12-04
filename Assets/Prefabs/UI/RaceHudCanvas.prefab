@@ -7263,7 +7263,6 @@ MonoBehaviour:
   group: {fileID: 1594284884795004646}
   lapText: {fileID: 4543571423839080543}
   positionText: {fileID: 4717933873402024122}
-  theme: {fileID: 0}
   visuals: {fileID: 0}
   showPositionAfterSeconds: 2
   positionFadeSeconds: 0.6
@@ -7330,7 +7329,6 @@ MonoBehaviour:
   cameraArea: {fileID: 4668926440039262371}
   cameraFlash: {fileID: 8530475874902321715}
   transitionSeconds: 0.25
-  theme: {fileID: 0}
   signPanel: {fileID: 4800670672180266150}
   wordRoot: {fileID: 4846787670334348990}
   ghostText: {fileID: 6027847087393689952}

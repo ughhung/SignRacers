@@ -4,11 +4,9 @@ using UnityEngine;
 namespace SignRacers.UI
 {
     /// <summary>
-    /// The look of the menu screens (voting and practice cards): sprites AND colours in one asset.
-    /// Create it with "Sign Racers / Create UI Skin" (saved as Assets/Resources/UiSkin.asset), drag sprites into the
-    /// slots, then run "Sign Racers / Build Voting And Review Prefab" to apply them. Any sprite slot left empty
-    /// keeps the built-in rounded shape, so you can fill the slots one at a time.
-    /// (The race screen's colours stay in UiTheme.)
+    /// The look of every screen in one asset (Assets/Resources/UiSkin.asset): fonts, sprites and colours.
+    /// The menus use the sprites and the Colours section; the race HUD uses the Race screen colours at the bottom.
+    /// Any sprite slot left empty keeps the built-in rounded shape. If the asset is missing, the defaults below are used.
     /// </summary>
     [CreateAssetMenu(fileName = "UiSkin", menuName = "Sign Racers/UI Skin")]
     public class UiSkin : ScriptableObject
@@ -67,6 +65,30 @@ namespace SignRacers.UI
         public Color correctTextColor = new Color(0.10f, 0.42f, 0.17f, 1f);
         [Tooltip("The word and message after a WRONG review. Deep pink so it reads on the gold background.")]
         public Color wrongTextColor = new Color(0.70f, 0.10f, 0.32f, 1f);
+        [Header("Race screen: the word you sign")]
+        [Tooltip("The word fills with this when the sign is correct. Also the camera flash.")]
+        public Color correct = new Color(0.35f, 0.95f, 0.45f);
+        [Tooltip("Wrong sign or timeout: the word and the camera flash.")]
+        public Color wrong = new Color(1f, 0.33f, 0.28f);
+        [Tooltip("The faded word before it is signed. Keep some transparency (Alpha) so it looks faded.")]
+        public Color ghost = new Color(1f, 1f, 1f, 0.35f);
+        [Tooltip("The signing timer bar. It stays this one colour while it drains.")]
+        public Color timerColor = new Color(0.35f, 0.95f, 0.45f);
+
+        [Header("Race screen: position (top right)")]
+        [Tooltip("First place shows a top-to-bottom gradient between these two colours.")]
+        public Color firstPlaceTop = new Color(1.00f, 0.95f, 0.45f);
+        public Color firstPlaceBottom = new Color(1.00f, 0.65f, 0.10f);
+        [Tooltip("2nd, 3rd and 4th place all use this colour.")]
+        public Color otherPlaces = Color.white;
+
+        [Header("Race screen: power-up buttons")]
+        public Color boostButton = new Color(1.00f, 0.60f, 0.15f);
+        public Color itemButton = new Color(0.25f, 0.55f, 0.95f);
+        public Color emptyButton = new Color(0.35f, 0.38f, 0.45f);
+        [Tooltip("The button colour while its effect is active.")]
+        public Color activeButton = new Color(1.00f, 0.90f, 0.25f);
+
         [HideInInspector] public int paletteVersion;
         [Tooltip("Tick this if your sprites are plain white/grey shapes that should be coloured by the colours above. " +
                  "Leave it off for finished, coloured art (it is then drawn exactly as is).")]

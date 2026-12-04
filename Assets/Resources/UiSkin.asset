@@ -39,3 +39,14 @@ MonoBehaviour:
   wrongTextColor: {r: 0.7, g: 0.1, b: 0.32, a: 1}
   paletteVersion: 1
   tintSprites: 0
+  correct: {r: 0, g: 0.5019608, b: 0.29411766, a: 1}
+  wrong: {r: 0.69803923, g: 0.17254902, b: 0.2, a: 1}
+  ghost: {r: 1, g: 1, b: 1, a: 0.35}
+  timerColor: {r: 0.35, g: 0.95, b: 0.45, a: 1}
+  firstPlaceTop: {r: 0.9411765, g: 0.827451, b: 0.40784314, a: 1}
+  firstPlaceBottom: {r: 0.9372549, g: 0.5803922, b: 0.41568628, a: 1}
+  otherPlaces: {r: 1, g: 1, b: 1, a: 1}
+  boostButton: {r: 0.7169812, g: 0.67301536, b: 0.67301536, a: 0.27450982}
+  itemButton: {r: 0.7176471, g: 0.6745098, b: 0.6745098, a: 0.27450982}
+  emptyButton: {r: 0.7176471, g: 0.6745098, b: 0.6745098, a: 0.27450982}
+  activeButton: {r: 1, g: 0.9, b: 0.25, a: 1}
