@@ -6,7 +6,7 @@ Built in Unity for iPhone, with online multiplayer for up to 4 players.
 
 ## Trailer
 
-[![Sign Racers trailer](https://img.youtube.com/vi/IlzlfIc7TEs/hqdefault.jpg)](https://www.youtube.com/shorts/IlzlfIc7TEs)
+[![Sign Racers trailer](https://img.youtube.com/vi/9GOazurmeIc/hqdefault.jpg)](https://www.youtube.com/shorts/9GOazurmeIc)
 
 ## Demo
 
