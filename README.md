@@ -45,12 +45,12 @@ Built in Unity for iPhone, with online multiplayer for up to 4 players.
 
 ## Built with
 
-| | |
-| --- | --- |
-| Engine | Unity 6000.3.25f1 (Unity 6.3 LTS), URP |
-| Multiplayer | Photon Fusion 2, Shared mode |
-| Sign recognition | SLRGTk 0.2.0 (Georgia Tech's sign language recognition toolkit) |
-| Other | Input System, TextMesh Pro, Splines |
+<table>
+  <tr><td><b>Engine</b></td><td>Unity 6000.3.25f1 (Unity 6.3 LTS), URP</td></tr>
+  <tr><td><b>Multiplayer</b></td><td>Photon Fusion 2, Shared mode</td></tr>
+  <tr><td><b>Sign recognition</b></td><td>SLRGTk 0.2.0 (Georgia Tech's sign language recognition toolkit)</td></tr>
+  <tr><td><b>Other</b></td><td>Input System, TextMesh Pro, Splines</td></tr>
+</table>
 
 ## Getting started
 
