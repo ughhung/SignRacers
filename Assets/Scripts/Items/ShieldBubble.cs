@@ -1,7 +1,7 @@
 using SignRacers.Kart;
 using UnityEngine;
 
-namespace SignRacers.UI
+namespace SignRacers.Items
 {
     /// <summary>
     /// The see-through bubble around a kart while its Shield is up. It lives on a child of the kart prefab

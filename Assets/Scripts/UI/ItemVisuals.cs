@@ -1,5 +1,5 @@
-using SignRacers.Events;
 using UnityEngine;
+using SignRacers.Items;
 
 namespace SignRacers.UI
 {

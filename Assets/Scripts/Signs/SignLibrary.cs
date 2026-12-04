@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace SignRacers.Core
+namespace SignRacers.Signs
 {
     /// <summary>
     /// The list of signs a player can choose from. Read from Assets/Resources/signs.txt,

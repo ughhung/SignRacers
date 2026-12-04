@@ -1,7 +1,7 @@
-using SignRacers.Events;
 using SignRacers.Kart;
 using SignRacers.Race;
 using UnityEngine;
+using SignRacers.Items;
 
 namespace SignRacers.Audio
 {

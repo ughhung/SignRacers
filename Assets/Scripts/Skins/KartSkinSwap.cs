@@ -2,6 +2,7 @@ using System.Reflection;
 using Fusion;
 using SignRacers.Kart;
 using UnityEngine;
+using SignRacers.Core;
 
 namespace SignRacers.Skins
 {

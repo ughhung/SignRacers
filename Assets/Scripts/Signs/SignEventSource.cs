@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace SignRacers.Events
+namespace SignRacers.Signs
 {
     /// <summary>
     /// The seam of the whole game. Anything that can decide "a boost happened",

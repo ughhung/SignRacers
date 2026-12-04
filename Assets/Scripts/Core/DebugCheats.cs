@@ -1,4 +1,3 @@
-using SignRacers.Events;
 using SignRacers.Kart;
 using SignRacers.Signs;
 using SignRacers.Skins;
@@ -6,6 +5,7 @@ using SignRacers.UI;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
+using SignRacers.Items;
 #endif
 
 namespace SignRacers.Core

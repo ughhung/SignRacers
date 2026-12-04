@@ -7295,7 +7295,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2e227bc19a2724c6ea69e53d5a447be0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.Race.MinimapHud
+  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.UI.MinimapHud
   mapImage: {fileID: 6445521361322805067}
   roadColor: {r: 0.88, g: 0.88, b: 0.92, a: 1}
   outlineColor: {r: 0.8784314, g: 0.8784314, b: 0.92156863, a: 1}

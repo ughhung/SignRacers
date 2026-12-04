@@ -1,10 +1,11 @@
 using System.Collections.Generic;
 using Fusion;
-using SignRacers.Events;
 using SignRacers.Race;
 using SignRacers.Track;
 using UnityEngine;
 using UnityEngine.Serialization;
+using SignRacers.Items;
+using SignRacers.Signs;
 
 namespace SignRacers.Kart
 {

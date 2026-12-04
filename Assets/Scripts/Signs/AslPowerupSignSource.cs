@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using SignRacers.Audio;
 using SignRacers.Core;
-using SignRacers.Events;
 using SignRacers.Kart;
 using SignRacers.Race;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
+using SignRacers.Items;
 #endif
 
 namespace SignRacers.Signs

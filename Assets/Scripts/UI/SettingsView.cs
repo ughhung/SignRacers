@@ -3,6 +3,7 @@ using SignRacers.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using SignRacers.Signs;
 
 namespace SignRacers.UI
 {

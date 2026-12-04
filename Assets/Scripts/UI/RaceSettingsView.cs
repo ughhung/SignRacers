@@ -3,6 +3,7 @@ using SignRacers.Race;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using SignRacers.Signs;
 
 namespace SignRacers.UI
 {

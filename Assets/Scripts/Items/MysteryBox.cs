@@ -1,4 +1,3 @@
-using SignRacers.Events;
 using SignRacers.Kart;
 using UnityEngine;
 

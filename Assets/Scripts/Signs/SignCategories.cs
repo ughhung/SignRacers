@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace SignRacers.UI
+namespace SignRacers.Signs
 {
     /// <summary>
     /// Which group each sign belongs to (Animals, Food, ...), read from Assets/Resources/SignCategories.txt

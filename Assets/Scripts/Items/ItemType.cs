@@ -1,4 +1,4 @@
-namespace SignRacers.Events
+namespace SignRacers.Items
 {
     /// <summary>
     /// The item list. Values are stored as ints in the kart's networked inventory,

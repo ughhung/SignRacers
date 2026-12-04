@@ -2,6 +2,7 @@ using SignRacers.Kart;
 using SignRacers.Race;
 using SignRacers.Signs;
 using UnityEngine;
+using SignRacers.Core;
 
 namespace SignRacers.Skins
 {

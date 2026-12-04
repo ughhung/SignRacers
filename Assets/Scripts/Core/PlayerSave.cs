@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using SignRacers.Skins;
 
-namespace SignRacers.Skins
+namespace SignRacers.Core
 {
     /// <summary>
     /// Everything the player keeps between sessions: coins, owned skins, and the equipped skin.

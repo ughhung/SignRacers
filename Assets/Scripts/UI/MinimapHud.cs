@@ -4,7 +4,7 @@ using SignRacers.Track;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace SignRacers.Race
+namespace SignRacers.UI
 {
     /// <summary>
     /// Fills the HUD prefab's map box: draws the track outline once from the track's own data

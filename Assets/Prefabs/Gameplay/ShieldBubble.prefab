@@ -102,7 +102,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 84d657943345b4d7ea750ff866bd02d9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.UI.ShieldBubble
+  m_EditorClassIdentifier: Assembly-CSharp::SignRacers.Items.ShieldBubble
   kart: {fileID: 0}
   bubble: {fileID: 8548775935762152412}
   pulse: 0.04
