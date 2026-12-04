@@ -60,7 +60,6 @@ namespace SignRacers.Signs
         private KartPathFollower kart;
         private AslRecognizer recognizer;
         private bool setupDone;
-        private bool warnedNoRecognizer;
         private bool awaitingAnswer;
         private float windowEndsAt;
         private float windowLength;
@@ -91,7 +90,7 @@ namespace SignRacers.Signs
         public int CorrectSigns { get; private set; }
         public void ResetCorrectSigns() => CorrectSigns = 0;
 
-        public bool CameraReady => recognizer != null && recognizer.IsReady;
+        public bool CameraReady => recognizer.IsReady;
         public bool DebugKeys => enableDebugKeys;
         public IReadOnlyList<string> EquippedSigns => equippedSigns;
         public float TimeLeft01 => IsSigning ? Mathf.Clamp01((windowEndsAt - Time.time) / windowLength) : 0f;
@@ -169,18 +168,17 @@ namespace SignRacers.Signs
             if (!IsActiveKart) return;
             if (!setupDone) Setup();
 
-            // Tell the race this player's camera is up. With no recognizer in the scene
-            // (debug keys only) there is nothing to wait for.
+            // Tell the race this player's camera is up. Tap to Race needs no camera, so there is nothing to wait for.
             var raceManager = RaceManager.Instance;
             bool trackReady = raceManager == null || raceManager.TrackReady;
-            kart.SetSignReady(trackReady && (recognizer == null || recognizer.IsReady));
+            kart.SetSignReady(trackReady && (!PromptModeChoice.NeedsCamera || recognizer.IsReady));
 
             // A room finished voting: switch to the winning words.
             if (appliedSignsVersion != GameSession.SignsVersion && GameSession.HasSelection)
             {
                 equippedSigns = GameSession.SelectedSigns;
                 appliedSignsVersion = GameSession.SignsVersion;
-                if (recognizer != null) recognizer.SetVocabulary(equippedSigns);
+                recognizer.SetVocabulary(equippedSigns);
             }
 
             if (enableDebugKeys)
@@ -214,13 +212,8 @@ namespace SignRacers.Signs
             if (GameSession.HasSelection) equippedSigns = GameSession.SelectedSigns;
             appliedSignsVersion = GameSession.SignsVersion;
 
-            recognizer = FindFirstObjectByType<AslRecognizer>();
-            if (recognizer != null) recognizer.SetVocabulary(equippedSigns);
-            else if (!warnedNoRecognizer && PromptModeChoice.Mode != PromptMode.Tap)
-            {
-                warnedNoRecognizer = true;
-                Debug.LogWarning("[Powerups] No AslRecognizer in the scene. Only the debug keys will work.");
-            }
+            recognizer = SignToolkit.Instance.Recognizer;
+            recognizer.SetVocabulary(equippedSigns);
         }
 
         private void RecognizeNow()
